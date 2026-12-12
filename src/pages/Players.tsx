@@ -10,6 +10,7 @@ import PageStub from '@/components/PageStub'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import PlayerProfile from '@/components/PlayerProfile'
 import PlayerHistory from '@/components/PlayerHistory'
+import HitboxPanel from '@/components/HitboxPanel'
 import { useServersStore } from '@/store/serversStore'
 import { useServerQuery } from '@/hooks/useServerQuery'
 import { useSteamId } from '@/services/steam'
@@ -45,7 +46,7 @@ export default function Players() {
   const [global, setGlobal] = useState('')
   const [sorting, setSorting] = useState<SortingState>([])
   // R4：在线列表 / 玩家历史两个视图
-  const [view, setView] = useState<'online' | 'history'>('online')
+  const [view, setView] = useState<'online' | 'history' | 'hitbox'>('online')
   const activeId = useServersStore((s) => s.activeId)
 
   const columns = useMemo<ColumnDef<Player>[]>(
@@ -73,7 +74,7 @@ export default function Players() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1">
-            {([['online', t('players.tabOnline')], ['history', t('players.tabHistory')]] as const).map(([v, label]) => (
+            {([['online', t('players.tabOnline')], ['history', t('players.tabHistory')], ['hitbox', t('players.tabHitbox')]] as const).map(([v, label]) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
@@ -101,6 +102,8 @@ export default function Players() {
             />
           </div>
         </div>
+
+        {view === 'hitbox' && <HitboxPanel />}
 
         {view === 'history' && activeId && <PlayerHistory serverId={activeId} />}
         {view === 'history' && !activeId && (

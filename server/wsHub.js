@@ -295,6 +295,9 @@ function broadcastUpstreamInfo(serverId, hello) {
     type: 'upstream_info',
     serverId,
     version: hello?.version ?? '',
+    // features 键存在时只转发 features；否则转发 beta，供更早的服务器回退。
+    featuresPresent: hello ? hello.featuresPresent === true : false,
+    features: hello?.features ?? [],
     beta: hello?.beta ?? [],
     tls: hello ? hello.tls === true : null,
     certFingerprint: hello?.certFingerprint ?? null,
@@ -523,11 +526,15 @@ async function openUpstream(serverId, server, attempt) {
       if (!msg || typeof msg !== 'object') return fail(502, '上游消息无效')
       if (msg.type === 'hello') {
         up.ready = true
-        // 上游 hello 携带的能力信息（SLDataAPI 2.6）：version / beta / tls / cert_fingerprint。
-        // 转发给订阅该服务器的浏览器（服务器健康卡展示 + 内测能力提示）。
+        // 上游 hello（SLDataAPI 2.6.4）：version / features / tls / cert_fingerprint。
+        // features 键缺失时才保留 beta，供 2.6.4 之前的服务器回退。
+        const featuresPresent = Object.prototype.hasOwnProperty.call(msg, 'features')
+        const stringList = (value) => (Array.isArray(value) ? value.filter((x) => typeof x === 'string') : [])
         up.hello = {
           version: typeof msg.version === 'string' ? msg.version : '',
-          beta: Array.isArray(msg.beta) ? msg.beta.filter((x) => typeof x === 'string') : [],
+          featuresPresent,
+          features: featuresPresent ? stringList(msg.features) : [],
+          beta: featuresPresent ? [] : stringList(msg.beta),
           tls: msg.tls === true,
           certFingerprint: typeof msg.cert_fingerprint === 'string' ? msg.cert_fingerprint : null,
         }

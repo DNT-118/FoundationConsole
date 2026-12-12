@@ -10,7 +10,8 @@ import { useServerQuery } from '@/hooks/useServerQuery'
 import { useServersStore } from '@/store/serversStore'
 import { dataSourceFor } from '@/api/registry'
 import { describeControlError } from '@/utils/controlHint'
-import { betaKnown, useUpstreamStore } from '@/ws/upstreamStore'
+import { featuresKnown, useUpstreamStore } from '@/ws/upstreamStore'
+import { hasFeature } from '@/api/sldataFeatures'
 import type { PluginInfo } from '@/types/api'
 
 interface PluginsData {
@@ -30,17 +31,17 @@ export default function Plugins() {
   const [resultMsg, setResultMsg] = useState<string | null>(null)
   const [routeBusy, setRouteBusy] = useState<string | null>(null)
   const [routeView, setRouteView] = useState<{ key: string; text: string } | null>(null)
-  // [内测] 适配插件写/动作路由（POST /control/adapted/<id>/<action>）
+  // 适配插件写/动作路由（POST /control/adapted/<id>/<action>）
   const [actionBusy, setActionBusy] = useState<string | null>(null)
   const [actionView, setActionView] = useState<{ key: string; text: string } | null>(null)
   const [actionBodies, setActionBodies] = useState<Record<string, string>>({})
 
   const canRun = !!control
   const canReadRoute = !!(server && dataSourceFor(server).fetchReadOnly)
-  // 上游内测能力（hello.beta）：已知且未开启 adapted_actions 时，动作按钮替换为提示（不点了才 404）
+  // hello.features：已知且未开启 adapted_actions 时，动作按钮替换为提示（不点了才 404）
   const serverId = useServersStore((s) => s.activeId)
   const upstream = useUpstreamStore((s) => (serverId ? s.byServer[serverId] : undefined))
-  const adaptedActionsBetaOff = betaKnown(upstream) && !upstream.beta.includes('adapted_actions')
+  const adaptedActionsOff = featuresKnown(upstream) && !hasFeature(upstream.features, 'adapted_actions')
 
   /** 适配插件只读路由查询（GET /plugins/<id>/<route>，平台白名单转发）；再次点击同一按钮收起。 */
   async function openRoute(pluginId: string, route: string) {
@@ -66,7 +67,7 @@ export default function Plugins() {
   }
 
   /**
-   * [内测] 适配插件动作（POST /control/adapted/<plugin_id>/<action>，随 control_transport 走 HTTP/WS）。
+   * 适配插件动作（POST /control/adapted/<plugin_id>/<action>，随 control_transport 走 HTTP/WS）。
    * 可选 JSON 请求体（按插件暂存于 actionBodies）；ACL 默认拒绝，需 Key 的 endpoints_override 显式放开。
    */
   async function runAdaptedAction(pluginId: string, action: string) {
@@ -244,15 +245,15 @@ export default function Plugins() {
                         {routeView.text}
                       </pre>
                     )}
-                    {/* [内测] 写/动作路由：POST /control/adapted/<id>/<action> */}
-                    {p.actions && p.actions.length > 0 && adaptedActionsBetaOff && (
+                    {/* 写/动作路由：POST /control/adapted/<id>/<action> */}
+                    {p.actions && p.actions.length > 0 && adaptedActionsOff && (
                       <div className="mt-2 border-t border-ink-border/60 pt-2">
                         <p className="font-mono text-[8px] leading-relaxed text-scp-warn">
-                          {t('plugins.actionsBetaOff')}
+                          {t('plugins.actionsOff')}
                         </p>
                       </div>
                     )}
-                    {p.actions && p.actions.length > 0 && !adaptedActionsBetaOff && (
+                    {p.actions && p.actions.length > 0 && !adaptedActionsOff && (
                       <div className="mt-2 border-t border-ink-border/60 pt-2">
                         <div className="flex flex-wrap gap-1">
                           {p.actions.map((a) => {
@@ -276,7 +277,7 @@ export default function Plugins() {
                           className="mt-1.5 w-full border border-ink-border bg-ink px-2 py-1 font-mono text-[9px] text-foreground placeholder:text-ink-mute focus:outline-none focus:border-inverse disabled:opacity-40"
                         />
                         <p className="mt-1 font-mono text-[8px] leading-relaxed text-ink-mute">
-                          {t('plugins.actionsBeta')}
+                          {t('plugins.actionsHint')}
                         </p>
                       </div>
                     )}

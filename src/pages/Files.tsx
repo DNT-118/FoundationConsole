@@ -9,7 +9,8 @@ import ConfirmDialog from '@/components/ConfirmDialog'
 import { useT } from '@/i18n'
 import { useControlMutation, useControlSource, makeControlQueryFn } from '@/hooks/useControl'
 import { useServersStore } from '@/store/serversStore'
-import { betaKnown, useUpstreamStore } from '@/ws/upstreamStore'
+import { featuresKnown, useUpstreamStore } from '@/ws/upstreamStore'
+import { hasFeature } from '@/api/sldataFeatures'
 import { chunkedRead, chunkedWrite, ChunkCancelled, FILE_MAX_WRITE_BYTES, sha256Hex } from '@/api/filesChunk'
 import { describeControlError } from '@/utils/controlHint'
 import type { FileListResult, FileReadResult } from '@/types/api'
@@ -39,12 +40,12 @@ export default function Files() {
   const [editing, setEditing] = useState<{ path: string; content: string } | null>(null)
   const [saveConfirm, setSaveConfirm] = useState(false)
 
-  // [内测 beta_file_root_ws] 分块读写：仅当 WS hello 报告 file_chunks 能力时提供 UI；
-  // 能力未知（HTTP 回退）时显示"需要 WS"提示，已确认未开启时显示"上游未开启"提示。
+  // file_chunks（配置键 file_root_ws）：仅当 WS hello.features 报告该能力时提供 UI。
+  // 能力未知（HTTP 回退）时显示"需要 WS"提示，已确认未开启时直接说明。
   const serverId = useServersStore((s) => s.activeId)
   const upstream = useUpstreamStore((s) => (serverId ? s.byServer[serverId] : undefined))
-  const chunksOn = betaKnown(upstream) && upstream.beta.includes('file_chunks')
-  const chunksOff = betaKnown(upstream) && !upstream.beta.includes('file_chunks')
+  const chunksOn = featuresKnown(upstream) && hasFeature(upstream.features, 'file_chunks')
+  const chunksOff = featuresKnown(upstream) && !hasFeature(upstream.features, 'file_chunks')
 
   // 分块操作状态 + 取消标志
   const [chunkOp, setChunkOp] = useState<{ kind: 'read' | 'write'; done: number; total: number } | null>(null)
@@ -111,7 +112,7 @@ export default function Files() {
     )
   }
 
-  // ===== [内测] 分块读取（大文件/精确校验）：read_chunk 循环 + 整文件 sha256 校验 =====
+  // ===== 分块读取（大文件/精确校验）：read_chunk 循环 + 整文件 sha256 校验 =====
   async function doChunkRead() {
     if (!control || !editing) return
     cancelRef.current = false
@@ -136,7 +137,7 @@ export default function Files() {
     }
   }
 
-  // ===== [内测] 分块上传（write_chunk append/final + sha256 端到端校验） =====
+  // ===== 分块上传（write_chunk append/final + sha256 端到端校验） =====
   async function doChunkSave() {
     if (!control || !editing) return
     const totalBytes = new TextEncoder().encode(editing.content).length
@@ -296,7 +297,7 @@ export default function Files() {
                 >
                   <Save size={11} /> {t('files.save')}
                 </button>
-                {/* [内测] 分块读写（beta_file_root_ws）：仅在 hello 报告能力时提供 */}
+                {/* 分块读写（file_root_ws / file_chunks）：仅在 hello.features 报告能力时提供 */}
                 {chunksOn && (
                   <>
                     <button
@@ -351,7 +352,7 @@ export default function Files() {
             )}
             {chunksOff && editing && (
               <div className="border-b border-ink-border bg-ink px-3 py-1.5 font-mono text-[9px] text-scp-warn">
-                {t('files.chunksBetaOff')}
+                {t('files.chunksOff')}
               </div>
             )}
 

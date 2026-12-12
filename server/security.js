@@ -54,7 +54,7 @@ async function resolveHostChecked(host, isAdmin) {
   return { ok: true, ips }
 }
 
-// [内测] beta_adapted_plugin_actions：POST /control/adapted/<plugin_id>/<action>。
+// adapted_plugin_actions：POST /control/adapted/<plugin_id>/<action>。
 // 与上游 SLDataAPI 一致：恰好两段，段内允许字母/数字/._-，禁止 ".."，段首必须为字母或数字。
 const ADAPTED_SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/
 
@@ -66,13 +66,43 @@ function isAllowedAdaptedActionPath(value) {
 
 function isAllowedControlPath(value) {
   if (typeof value !== 'string' || value.length > 200) return false
-  // 适配插件动作路由（[内测]）：段规则单独校验（插件 id 含点/横线，固定小写规则不适用）
+  // 适配插件动作路由：段规则单独校验（插件 id 含点/横线，固定小写规则不适用）
   if (value.startsWith('/control/adapted/')) return isAllowedAdaptedActionPath(value)
   return /^\/control\/[a-z][a-z0-9_]*(?:\/[a-z][a-z0-9_]*)*$/.test(value)
 }
+const HITBOX_QUERY_KEYS = new Set(['player_id', 'userid', 'user_id', 'recent'])
+
+/** GET /get_hitbox_stats 以及契约中的 player_id / userid / user_id / recent。 */
+function isAllowedHitboxStatsPath(value) {
+  if (typeof value !== 'string' || value.length > 200 || value.includes('#') || value.includes('..')) return false
+  const q = value.indexOf('?')
+  const path = q === -1 ? value : value.slice(0, q)
+  if (path !== '/get_hitbox_stats') return false
+  if (q === -1) return true
+  let params
+  try { params = new URLSearchParams(value.slice(q + 1)) } catch { return false }
+  const keys = [...params.keys()]
+  if (keys.length === 0) return false
+  for (const key of keys) {
+    if (!HITBOX_QUERY_KEYS.has(key) || params.getAll(key).length !== 1) return false
+  }
+  const playerId = params.get('player_id')
+  if (playerId !== null && !/^-?\d+$/.test(playerId)) return false
+  const recent = params.get('recent')
+  if (recent !== null && recent !== '1' && recent.toLowerCase() !== 'true') return false
+  for (const key of ['userid', 'user_id']) {
+    const id = params.get(key)
+    if (id === null) continue
+    if (id.length < 1 || id.length > 128) return false
+    if (/[\u0000-\u001f\u007f\\/?#]/.test(id)) return false
+  }
+  return true
+}
+
 function isAllowedReadOnlyPath(value) {
   return typeof value === 'string' && value.length <= 200 && !value.includes('..') && (
     value === '/get_sl_data' || value === '/plugins/adapted' ||
+    isAllowedHitboxStatsPath(value) ||
     /^\/plugins\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(value)
   )
 }

@@ -6,6 +6,7 @@ import type {
   ServerState,
   Team,
 } from '@/types/api'
+import { parseHitboxSummary } from './hitbox.ts'
 import { parseSteamId } from '../utils/steamId.ts'
 
 const teamMap: Record<string, Team> = {
@@ -103,5 +104,6 @@ export function normalizeServerData(
     voicePort: raw.voice_port ?? 0,
     gameVersion: typeof raw.game_version === 'string' ? raw.game_version : '',
     activeHoliday: typeof raw.active_holiday === 'string' && raw.active_holiday ? raw.active_holiday : '',
+    hitbox: parseHitboxSummary(raw.hitbox_summary),
   }
 }

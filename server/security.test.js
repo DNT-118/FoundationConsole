@@ -19,11 +19,11 @@ test('SSRF: IPv4, IPv6 and mapped/expanded forms are classified consistently', a
 test('proxy paths cannot escape the selected authentication plane', () => {
   for (const p of ['/control/broadcast', '/control/staffchat', '/control/audit/list', '/control/moderation/ban_list']) assert.ok(isAllowedControlPath(p))
   for (const p of ['/get_sl_data', '//evil', '/control/../get_sl_data', '/control/%2e%2e/foo', '/control/x?token=x', '/control/x#x', '/control/x\\y']) assert.equal(isAllowedControlPath(p), false, p)
-  for (const p of ['/get_sl_data', '/plugins/adapted', '/plugins/example.plugin/status']) assert.ok(isAllowedReadOnlyPath(p))
-  for (const p of ['/control/logs', '/plugins/../x', '/plugins/x/y/z', '/plugins/x/y?x=1']) assert.equal(isAllowedReadOnlyPath(p), false, p)
+  for (const p of ['/get_sl_data', '/plugins/adapted', '/plugins/example.plugin/status', '/get_hitbox_stats', '/get_hitbox_stats?player_id=7', '/get_hitbox_stats?userid=76561198000000007%40steam&recent=1', '/get_hitbox_stats?user_id=pid%3A3&recent=true']) assert.ok(isAllowedReadOnlyPath(p), p)
+  for (const p of ['/control/logs', '/plugins/../x', '/plugins/x/y/z', '/plugins/x/y?x=1', '/get_hitbox_stats?token=1', '/get_hitbox_stats?player_id=nope', '/get_hitbox_stats?', '/get_hitbox_stats?recent=2']) assert.equal(isAllowedReadOnlyPath(p), false, p)
 })
 
-test('[beta] adapted plugin action routes admit plugin ids with dots/dashes but no traversal', () => {
+test('adapted plugin action routes admit plugin ids with dots/dashes but no traversal', () => {
   for (const p of ['/control/adapted/example.plugin/reload', '/control/adapted/my-plugin_2/door-open', '/control/adapted/a/b']) assert.ok(isAllowedControlPath(p), p)
   for (const p of ['/control/adapted/../x', '/control/adapted/a..b/c', '/control/adapted/a/b/c', '/control/adapted/a', '/control/adapted/.hidden/x', '/control/adapted/a/b?x=1', '/control/adapted/x/y/z', '/control/Adapted/a/b']) {
     assert.equal(isAllowedControlPath(p), false, p)

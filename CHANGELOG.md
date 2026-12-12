@@ -2,6 +2,16 @@
 
 本项目的版本变更记录。每个版本的完整说明位于 [docs/release-notes/](docs/release-notes/)，发布时会原样作为 GitHub Release 正文。
 
+## v0.3.0 — 2026-12-12
+
+适配 SLDataAPI 2.6.4 Profundis 正式版。完整说明：[docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md)。
+
+- 内测功能转正：改读 `hello.features`（含 `adapted_plugin_actions` / `file_root_ws` 别名），`features` 缺失时才回退 `hello.beta`；移除仪表盘、插件页、文件页的 Beta 标签与 `beta_*` 提示
+- 11 区枪械命中统计：解析 `/get_sl_data.hitbox_summary` 与 `GET /get_hitbox_stats`，玩家页提供正面剪影、粗分区、武器及造成/承受统计；关闭、空数据与 404 分别提示
+- 录音分轨与实时混音：`player_tracks` 下用 `file=mix` / `file=track` 分块预览与下载，展示 `speakers.json` v2 时间轴；`legacy_channels` 或 `mix_available: false` 仍下载 `.zip`
+- 回合回放网格兜底：`map.json` 房间全部 `gx=0, gz=0` 或槽位碰撞时按 `round(x / 15)`、`round(z / 15)` 重算；回放列表不再读取 `beta` 字段
+- 后端代理：`server/wsHub.js` 透传 hello 能力，`server/security.js` 放行 `/get_hitbox_stats`
+
 ## v0.2.0 — 2026-11-13
 
 开源后的第一个正式发布版本。完整说明：[docs/release-notes/v0.2.0.md](docs/release-notes/v0.2.0.md)。

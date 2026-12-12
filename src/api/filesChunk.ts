@@ -1,6 +1,6 @@
 /* Foundation Console — Copyright 2026 DNT_OF / DNTOF · SPDX-License-Identifier: Apache-2.0 */
 /**
- * [内测 beta_file_root_ws] 文件分块读写（严格对齐 SLDataAPI FileService/FileUploadSessions 契约）：
+ * 文件分块读写（file_root_ws / hello.features 的 file_chunks，对齐 SLDataAPI FileService/FileUploadSessions）：
  *  - read_chunk：{path, offset, length≤160KB} → {data(base64), next_offset, eof, sha256(offset=0 时为整文件)}；
  *    文件 ≤1MB（上游 MaxReadBytes）。
  *  - write_chunk：append（新会话不带 upload_id 且 offset=0）→ {upload_id, received, committed:false}；

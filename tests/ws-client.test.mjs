@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
 import { ApiError } from '../src/api/request.ts'
+import { readHelloCapabilities } from '../src/api/sldataFeatures.ts'
 
 // Exercise the real client with a controllable browser socket/clock and memory stores.
 function client() {
@@ -18,6 +19,7 @@ function client() {
     '@/store/authStore': { useAuthStore: store({ session: { username: 'test' } }) },
     '@/ws/stateStore': { useWsStateStore: empty }, '@/ws/eventsStore': { useWsEventsStore: empty }, '@/api/request': { ApiError },
     '@/ws/upstreamStore': { useUpstreamStore: empty },
+    '@/api/sldataFeatures': { readHelloCapabilities },
   }
   class Socket {
     sent = []

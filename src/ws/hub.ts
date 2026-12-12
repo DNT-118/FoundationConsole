@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useWsStateStore } from '@/ws/stateStore'
 import { useWsEventsStore } from '@/ws/eventsStore'
 import { useUpstreamStore } from '@/ws/upstreamStore'
+import { readHelloCapabilities } from '@/api/sldataFeatures'
 import { ApiError } from '@/api/request'
 import type { ControlResult } from '@/types/api'
 
@@ -268,13 +269,13 @@ class WsHub {
         )
         break
       }
-      // 上游 hello 能力信息（SLDataAPI 2.6）：version / beta / tls / cert_fingerprint
+      // 上游 hello 能力信息（SLDataAPI 2.6.4）：version / features（缺省时回退 beta）/ tls / cert_fingerprint
       case 'upstream_info': {
         const serverId = String(msg.serverId ?? '')
         if (!serverId) break
         useUpstreamStore.getState().apply(serverId, {
           version: typeof msg.version === 'string' ? msg.version : '',
-          beta: Array.isArray(msg.beta) ? msg.beta.filter((x): x is string => typeof x === 'string') : [],
+          features: readHelloCapabilities(msg),
           tls: msg.tls === true ? true : msg.tls === false ? false : null,
           certFingerprint: typeof msg.certFingerprint === 'string' ? msg.certFingerprint : null,
         })

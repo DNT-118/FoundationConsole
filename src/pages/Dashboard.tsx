@@ -10,7 +10,7 @@ import { nukeText, phaseText } from '@/utils/serverDisplay'
 import { holidayLabel } from '@/utils/controlHint'
 import { useT } from '@/i18n'
 import { useThemeStore } from '@/store/themeStore'
-import { betaKnown, useUpstreamStore } from '@/ws/upstreamStore'
+import { featuresKnown, useUpstreamStore } from '@/ws/upstreamStore'
 import type { TKey } from '@/i18n/dict'
 import type { FoundationStatus } from '@/types/api'
 import type { ReactNode } from 'react'
@@ -92,20 +92,28 @@ export default function Dashboard() {
               <Row k={t('dash.gameVersion')} v={data?.gameVersion || '—'} />
               <Row k={t('dash.activeHoliday')} v={data ? holidayLabel(data.activeHoliday, t) : '—'} />
               {/* 上游 hello 能力信息（仅 WS 控制通道可用时已知） */}
-              <Row k={t('dash.upstreamVersion')} v={betaKnown(upstream) && upstream.version ? upstream.version : '—'} />
-              <Row k={t('dash.upstreamTls')} v={betaKnown(upstream) ? (upstream.tls ? t('dash.tlsOn') : t('dash.tlsOff')) : t('dash.tlsUnknown')} />
-              {betaKnown(upstream) && upstream.certFingerprint && (
+              <Row k={t('dash.upstreamVersion')} v={featuresKnown(upstream) && upstream.version ? upstream.version : '—'} />
+              <Row k={t('dash.upstreamTls')} v={featuresKnown(upstream) ? (upstream.tls ? t('dash.tlsOn') : t('dash.tlsOff')) : t('dash.tlsUnknown')} />
+              {featuresKnown(upstream) && upstream.certFingerprint && (
                 <Row k={t('dash.tlsFingerprint')} v={upstream.certFingerprint} mono title={upstream.certFingerprint} />
               )}
+              {data?.hitbox && (
+                <Row
+                  k={t('dash.hitbox')}
+                  v={data.hitbox.enabled
+                    ? `${data.hitbox.totalHits} · ${data.hitbox.headshotRate.toFixed(1)}% HS`
+                    : t('dash.hitboxOff')}
+                />
+              )}
             </div>
-            {betaKnown(upstream) && (
+            {featuresKnown(upstream) && (
               <div className="mt-2 flex flex-wrap items-center gap-1 font-mono text-[9px]">
-                <span className="text-ink-mute">{t('dash.betaCaps')}:</span>
-                {upstream.beta.length === 0 ? (
-                  <span className="text-ink-mute">—</span>
+                <span className="text-ink-mute">{t('dash.features')}:</span>
+                {upstream.features.length === 0 ? (
+                  <span className="text-ink-mute">{t('dash.featuresNone')}</span>
                 ) : (
-                  upstream.beta.map((b) => (
-                    <span key={b} className="border border-scp-warn/50 px-1 py-0.5 text-scp-warn">{b}</span>
+                  upstream.features.map((name) => (
+                    <span key={name} className="border border-ink-border px-1 py-0.5 text-foreground">{name}</span>
                   ))
                 )}
               </div>

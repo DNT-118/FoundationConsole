@@ -15,7 +15,19 @@ const ENDPOINTS: EndpointDoc[] = [
   { method: 'GET', path: '/plugins/adapted', auth: 'verify', desc: { zh: '适配插件发现；只读子路由使用 GET /plugins/<id>/<route>。', en: 'Adapted plugin discovery; read-only routes use GET /plugins/<id>/<route>.' } },
   {
     method: 'GET', path: '/get_sl_data', auth: 'verify',
-    desc: { zh: '服务器实时数据：玩家列表（含 SteamID）、队伍分布、回合/核弹状态、游戏版本 game_version、当前节日 active_holiday、语音端口 voice_port、DNT_OF 插件探测、适配插件列表。', en: 'Live server data: players (with SteamID), team counts, round/warhead state, game_version, active_holiday, voice_port, DNT_OF plugin detection, adapted plugin list.' },
+    desc: { zh: '服务器实时数据：玩家列表（含 SteamID）、队伍分布、回合/核弹状态、游戏版本 game_version、当前节日 active_holiday、语音端口 voice_port、可选 hitbox_summary、DNT_OF 插件探测、适配插件列表。', en: 'Live server data: players (with SteamID), team counts, round/warhead state, game_version, active_holiday, voice_port, optional hitbox_summary, DNT_OF plugin detection, adapted plugin list.' },
+  },
+  {
+    method: 'GET', path: '/get_hitbox_stats', auth: 'verify',
+    desc: { zh: '11 区枪械命中统计。查询：player_id、userid（兼容 user_id）、recent=1。关闭时 enabled:false；更早的服务器返回 404。', en: '11-zone firearm hitbox stats. Query: player_id, userid (alias user_id), recent=1. Disabled servers return enabled:false; older servers return 404.' },
+  },
+  {
+    method: 'POST', path: '/control/danger/recordings/list', auth: 'control',
+    desc: { zh: '录音列表。layout=player_tracks 且 mix_available 时可用 file=mix / file=track；legacy_channels 或 mix_available=false 只下载 zip。', en: 'Recording list. file=mix / file=track when layout is player_tracks and mix_available; legacy_channels or mix_available=false keeps the zip download.' },
+  },
+  {
+    method: 'POST', path: '/control/danger/replays/map', auth: 'control',
+    desc: { zh: '回放 map.json。房间 gx/gz 全为 0 或槽位碰撞时，按 round(x/15)、round(z/15) 回退。列表项不含 beta。', en: 'Replay map.json. When every room is gx=0,gz=0 or grid slots collide, fall back to round(x/15) and round(z/15). List items have no beta field.' },
   },
   { method: 'POST', path: '/control/broadcast', auth: 'control', desc: { zh: '全服广播：message（最多500字符）、duration_seconds（1–60秒）、clear_previous。', en: 'Broadcast: message (max 500 characters), duration_seconds (1–60), clear_previous.' } },
   { method: 'POST', path: '/control/staffchat', auth: 'control', desc: { zh: '管理聊天：message、is_silent；仅 AdminChat 权限玩家可见。', en: 'Staff chat: message, is_silent; visible to players with AdminChat permission.' } },
@@ -114,7 +126,7 @@ const ENDPOINTS: EndpointDoc[] = [
   },
   {
     method: 'POST', path: '/control/adapted/<plugin_id>/<action>', auth: 'control',
-    desc: { zh: '［内测 beta_adapted_plugin_actions］适配插件写/动作路由；默认拒绝，需 Key endpoints_override 显式放开。', en: '[beta_adapted_plugin_actions] Adapted plugin write/action routes; denied by default, grant via key endpoints_override.' },
+    desc: { zh: '适配插件写/动作路由（adapted_plugin_actions，hello.features 为 adapted_actions）；默认拒绝，需 Key endpoints_override 显式放开。', en: 'Adapted plugin write/action routes (adapted_plugin_actions, hello.features adapted_actions); denied by default, grant via key endpoints_override.' },
   },
   {
     method: 'POST', path: '/control/moderation/ban_list', auth: 'control',
@@ -150,7 +162,7 @@ const ENDPOINTS: EndpointDoc[] = [
   },
   {
     method: 'POST', path: '/control/files/stat | read_chunk | write_chunk', auth: 'control',
-    desc: { zh: '［内测 beta_file_root_ws］分块读写（base64 + sha256 校验，突破单请求体积限制）与文件 stat。', en: '[beta_file_root_ws] Chunked read/write (base64 + sha256 verification, bypasses single-request size limits) and file stat.' },
+    desc: { zh: '分块读写（file_root_ws，hello.features 为 file_chunks；base64 + sha256 校验）与文件 stat。', en: 'Chunked read/write (file_root_ws, hello.features file_chunks; base64 + sha256 verification) and file stat.' },
   },
 ]
 

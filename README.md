@@ -49,7 +49,7 @@ Foundation Console 后端 :3000（server/server.js）
 ## 环境要求
 
 - Node.js **22.14+**（推荐 24）
-- 已安装 SLDataAPI（建议 2.6.0 PEAK 及以上）的 SCP:SL 服务器
+- 已安装 SLDataAPI（建议 2.6.4 Profundis 及以上）的 SCP:SL 服务器
 
 ## 本地运行
 
@@ -126,7 +126,7 @@ PORT=3000 npm start    # 启动后端，同时托管 dist/
 
 - **个性化背景**（设置 → 背景）：默认 / 内置渐变 / 自定义图片 URL（仅 http/https，受 CSP `img-src` 约束）/ 本地上传（≤2MB）。偏好按用户名保存在各浏览器本地（localStorage，不上传服务器）；在「二次元」主题下显示，遮罩强度与模糊可调以保证可读性。
 - **Steam Key**（设置 → Steam API Key）：玩家头像与 Steam 昵称的数据源（免费获取：steamcommunity.com/dev/apikey）。密钥 AES-256-GCM 加密存服务器；也可用环境变量 `PFC_STEAM_KEY` 配置。SLDataAPI 的 `steam_id` 带 `@steam` 后缀（如 `76561198…@steam`），平台已自动剥后缀；`@northwood` / `@discord` / 假人等非 Steam ID 不请求头像。
-- **上游能力信息**（仪表盘 → API 健康度）：通过 WS 控制通道展示上游版本、本连接是否 TLS、证书 SHA-256 指纹与已开启的内测能力（`adapted_actions` / `file_chunks`）。内测能力未开启时相关 UI（适配插件动作、文件分块读写）会直接提示，而不是点了才 404。
+- **上游能力信息**（仪表盘 → API 健康度）：通过 WS 控制通道展示上游版本、本连接是否 TLS、证书 SHA-256 指纹与已开启的扩展能力（`hello.features`：`adapted_actions` / `file_chunks` / `round_replay`；配置键分别是 `adapted_plugin_actions` / `file_root_ws` / `round_replay`）。更早的服务器若只有 `hello.beta`，控制台会在 `features` 缺失时回退读取。能力未开启时相关 UI（适配插件动作、文件分块读写）会直接提示，而不是点了才 404。
 
 ### duty Key（值班 Key）权限说明
 

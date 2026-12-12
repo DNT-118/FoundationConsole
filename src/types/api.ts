@@ -1,4 +1,5 @@
 /** SLDataAPI response shape — mirrors DNTOF/SLDataAPI /get_sl_data */
+import type { HitboxSummary } from '@/api/hitbox'
 
 export interface SlPlayer {
   nickname: string
@@ -33,6 +34,8 @@ export interface SlServerData {
   game_version?: string
   /** SLDataAPI v2.6.x：当前生效节日 None / Christmas / Halloween / AprilFools */
   active_holiday?: string
+  /** SLDataAPI 2.6.4：本局枪械命中部位精简汇总；旧服务器缺省 */
+  hitbox_summary?: unknown
   /** 可选：DNT_OF 系列插件探测信息（SLPlayer / OmegaWarhead） */
   dntof_plugins?: DntofInfo | null
   /** SLDataAPI v2.5.5：适配插件发现（PluginEndpointRegistry 全部注册项） */
@@ -43,7 +46,7 @@ export interface SlServerData {
  * SLDataAPI v2.5.5 Nexus —— 适配插件发现条目
  * （/get_sl_data 的 adapted_plugins 与 GET /plugins/adapted 共用此结构）。
  * status 为插件回调返回的任意 JSON（≤4KB），无回调时为 null。
- * actions：[内测] beta_adapted_plugin_actions 开启时才返回（POST /control/adapted/<id>/<action>）。
+ * actions：adapted_plugin_actions 开启时才返回（POST /control/adapted/<id>/<action>）。
  */
 export interface AdaptedPluginInfo {
   id: string
@@ -52,7 +55,7 @@ export interface AdaptedPluginInfo {
   capabilities: string[]
   /** 只读子路径名列表，可经 GET /plugins/<id>/<route> 查询 */
   routes: string[]
-  /** [内测] 写/动作路由名列表，可经 POST /control/adapted/<id>/<action> 调用 */
+  /** 写/动作路由名列表，可经 POST /control/adapted/<id>/<action> 调用 */
   actions?: string[]
   status?: unknown
 }
@@ -111,6 +114,8 @@ export interface ServerState {
   gameVersion: string
   /** SLDataAPI v2.6.x：当前生效节日（None / Christmas / Halloween / AprilFools） */
   activeHoliday: string
+  /** SLDataAPI 2.6.4：/get_sl_data.hitbox_summary；旧服务器或字段缺失时为 null */
+  hitbox: HitboxSummary | null
 }
 
 // ================= SLDataAPI v2.1 控制接口 =================
@@ -343,7 +348,7 @@ export interface PlayerProfileData {
   is_dummy?: boolean | null
 }
 
-/** /control/files/stat（[内测] beta_file_root_ws）。 */
+/** /control/files/stat（file_root_ws）。 */
 export interface FileStatResult {
   path: string
   type: 'dir' | 'file'

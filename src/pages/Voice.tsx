@@ -3,6 +3,7 @@ import { Radio, Volume2, VolumeX } from 'lucide-react'
 import PageStub from '@/components/PageStub'
 import ControlNotice from '@/components/ControlNotice'
 import { useT } from '@/i18n'
+import RecordingsPanel from '@/components/RecordingsPanel'
 import { useServerQuery } from '@/hooks/useServerQuery'
 import { useServersStore } from '@/store/serversStore'
 import { parseSteamId } from '@/utils/steamId'
@@ -43,6 +44,7 @@ export default function Voice() {
   const activeServer = servers.find((s) => s.id === active) ?? servers[0]
 
   const [listening, setListening] = useState(false)
+  const [view, setView] = useState<'live' | 'recordings'>('live')
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [speakers, setSpeakers] = useState<Map<string, ActiveSpeaker>>(new Map())
@@ -244,6 +246,21 @@ export default function Voice() {
     <PageStub code="M-09" title={t('nav.voice')}>
       <div className="flex h-full flex-col space-y-3">
         <ControlNotice show={!activeServer?.controlEnabled} />
+        <div className="flex items-center gap-1">
+          {([['live', t('voice.tabLive')], ['recordings', t('voice.tabRecordings')]] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setView(key)}
+              aria-pressed={view === key}
+              className={`border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ${view === key ? 'border-inverse bg-inverse text-ink' : 'border-ink-border text-ink-mute hover:border-inverse hover:text-foreground'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === 'recordings' && <RecordingsPanel />}
+        {view === 'live' && <>
 
         {/* 状态头 */}
         <div className="flex flex-wrap items-center gap-3 border border-ink-border bg-ink-deep px-4 py-3">
@@ -354,6 +371,7 @@ export default function Voice() {
             )}
           </div>
         </div>
+        </>}
       </div>
     </PageStub>
   )

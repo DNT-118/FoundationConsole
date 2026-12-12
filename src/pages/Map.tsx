@@ -11,6 +11,7 @@ import { generateLayout, type SpawnedRoom } from '@/lib/mapgen/generate'
 import { MAP_DATA } from '@/lib/mapgen/data'
 import { roomLabel } from '@/lib/mapgen/roomNames'
 import type { MapLayout, MapRoom, MapStatusResult, Team } from '@/types/api'
+import ReplayLayoutPanel from '@/components/ReplayLayoutPanel'
 import type { TKey } from '@/i18n/dict'
 
 /** 形状 → 网格占用（× GridScale = 世界尺寸）。 */
@@ -278,6 +279,7 @@ export default function Map() {
   const [lightDur, setLightDur] = useState(30)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const [zoneFilter, setZoneFilter] = useState<ZoneFilter>('All')
+  const [mapView, setMapView] = useState<'facility' | 'replay'>('facility')
 
   const canRun = !!control
   const busy = mutation.isPending
@@ -414,6 +416,21 @@ export default function Map() {
           </div>
         )}
 
+        <div className="flex items-center gap-1">
+          {([['facility', t('map.tabFacility')], ['replay', t('map.tabReplay')]] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setMapView(key)}
+              aria-pressed={mapView === key}
+              className={`border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ${mapView === key ? 'border-inverse bg-inverse text-ink' : 'border-ink-border text-ink-mute hover:border-inverse hover:text-foreground'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {mapView === 'replay' ? <ReplayLayoutPanel /> : (
         <div className="grid grid-cols-12 gap-3">
           {/* 地图主体 */}
           <section className="col-span-12 xl:col-span-8 flex min-h-0 flex-col border border-ink-border bg-ink-deep">
@@ -852,6 +869,7 @@ export default function Map() {
             </div>
           </section>
         </div>
+        )}
 
         {busy && (
           <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-ink-mute">

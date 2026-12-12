@@ -1,7 +1,7 @@
 {
   "name": "foundation-console",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Foundation Console (FDC) — SCP:SL 服务器 Web 管理平台（React 前端 + Node 后端），对接 SLDataAPI",
   "license": "Apache-2.0",
   "author": "DNT_OF / DNTOF",

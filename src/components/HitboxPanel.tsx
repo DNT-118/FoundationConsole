@@ -17,6 +17,7 @@ import {
   type HitboxStats,
   type HitboxZoneStat,
 } from '@/api/hitbox'
+import { describeApiError } from '@/utils/apiErrorText'
 
 function errorStatus(error: unknown): number {
   if (error && typeof error === 'object' && 'status' in error && typeof (error as { status: unknown }).status === 'number') {
@@ -103,6 +104,7 @@ export default function HitboxPanel() {
         if (!parsed) throw new Error('hitbox stats shape')
         return parsed
       } catch (error) {
+        // 2.6.4 及更早：没有该路由时 404。2.6.5 未装 HitINF 时 503 module_not_loaded。
         if (errorStatus(error) === 404) return null
         throw error
       }
@@ -177,7 +179,7 @@ export default function HitboxPanel() {
       )}
       {query.isError && (
         <p className="border border-scp-err/40 bg-scp-err/10 px-3 py-2 font-mono text-[11px] text-scp-err">
-          {query.error instanceof Error ? query.error.message : String(query.error)}
+          {describeApiError(query.error, t)}
         </p>
       )}
       {view === 'missing' && (

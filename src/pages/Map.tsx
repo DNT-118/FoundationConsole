@@ -7,6 +7,7 @@ import { useT } from '@/i18n'
 import { useControlMutation, useControlSource, makeControlQueryFn } from '@/hooks/useControl'
 import { useServerQuery } from '@/hooks/useServerQuery'
 import { describeControlError, holidayLabel } from '@/utils/controlHint'
+import { describeApiError } from '@/utils/apiErrorText'
 import { generateLayout, type SpawnedRoom } from '@/lib/mapgen/generate'
 import { MAP_DATA } from '@/lib/mapgen/data'
 import { roomLabel } from '@/lib/mapgen/roomNames'
@@ -459,7 +460,7 @@ export default function Map() {
 
             {seedQuery.isError && (
               <p className="p-4 font-mono text-[11px] text-scp-err">
-                ✗ {seedQuery.error instanceof Error ? seedQuery.error.message : String(seedQuery.error)}
+                ✗ {describeApiError(seedQuery.error, t)}
               </p>
             )}
             {!seedQuery.isError && seedQuery.data?.ready === false && seed == null && (
@@ -600,7 +601,7 @@ export default function Map() {
 
               {statusQuery.isError && (
                 <p className="mt-2 font-mono text-[10px] text-ink-mute">
-                  {t('map.statusLoadFailed')}
+                  {statusQuery.error ? describeApiError(statusQuery.error, t) : t('map.statusLoadFailed')}
                 </p>
               )}
               {facilityStatus && (

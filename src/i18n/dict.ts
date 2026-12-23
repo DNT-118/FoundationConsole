@@ -150,6 +150,9 @@ export const dict = {
     'servers.role.viewer': '只看数据',
     'servers.members': '成员',
     'servers.confirmDelete': '确认删除服务器 {name}？（分享给其他用户的服务也会一并下线）',
+    'servers.voiceTokenSet': '已配置',
+    'servers.voiceTokenSave': '保存语音令牌',
+    'servers.voiceTokenSaved': '语音令牌已保存；留空提交可清除',
     'servers.membersPanel': '// 成员管理：viewer 只看数据 · operator 值班操作 · manager 管成员与定时任务',
     'servers.memberUser': '平台用户名…',
     'servers.memberRole': '角色',
@@ -270,6 +273,10 @@ export const dict = {
     'dash.featuresNone': '无',
     'dash.hitbox': '命中统计',
     'dash.hitboxOff': '已关闭',
+    'dash.modules': '模块与伴随插件',
+    'dash.moduleLoaded': '已加载',
+    'dash.moduleMissing': '未加载',
+    'dash.modulesUnknown': '尚未探测（2.6.4 不会报告 module_not_loaded）',
 
     // 玩家档案面板（/control/player/data）
     'profile.title': '玩家档案',
@@ -283,6 +290,9 @@ export const dict = {
     'err.holidayInactive': '节日功能未开启：该功能需要 {required}，当前节日为 {active}。',
     'err.featureUnavailable': '当前游戏版本不提供该功能（上游 501）。',
     'err.tlsRequired': '游戏服已强制 TLS（tls_mode: required），请通过 HTTPS/WSS 访问平台后再试。',
+    'err.moduleNotLoaded': '上游模块 {module} 未加载，无法访问 {endpoint}。请安装并加载对应的 SLDataAPI 模块。',
+    'err.companionNotLoaded': '伴随插件 {module} 未安装或未加载，无法访问 {endpoint}。',
+    'mod.unknown': '未知模块',
 
     // Players
     'players.online': '在线',
@@ -315,6 +325,8 @@ export const dict = {
     // AddServer 补充
     'addServer.apiKey': '控制面 API Key（可选）',
     'addServer.apiKeyHint': 'SLDataAPI 2.6.0 PEAK：在本地控制台执行 sldataapi apikey create <id> admin，从返回的一次性文件中取出 Key。留空则控制、事件和语音不可用。',
+    'addServer.voiceAccessToken': 'EchoExpress 语音令牌（可选）',
+    'addServer.voiceAccessTokenHint': 'SLDataAPI 2.6.5 的语音口由 EchoExpress 提供，使用其 access_token。留空则回退 API Key，以兼容 2.6.4。',
 
     // Console (M-06)
     'console.hint': '// 命令等价于本机服务器控制台权限，请谨慎输入',
@@ -752,6 +764,7 @@ export const dict = {
     'voice.channels': '频道图例',
     'voice.onlinePlayers': '在线玩家',
     'voice.notEnabled': '服务器未启用语音转发（SLDataAPI 配置 voice_enabled）',
+    'voice.needEchoExpress': '未检测到语音口。SLDataAPI 2.6.5 需要安装伴随插件 EchoExpress',
     'voice.connectFailed': '语音流连接失败',
     'map.lights': '灯光',
     'map.lightsOff': '关灯',
@@ -845,6 +858,8 @@ export const dict = {
     'rec.timeline': '说话人时间轴',
     'rec.speakersMissing': '没有 speakers.json v2（旧版归档的时间轴会 404）',
     'rec.streamNote': '预览与下载走 read_chunk（file=mix / track / zip）。stream 只接受原生 TLS GET，不经控制通道',
+    'rec.catalogNotice': '列表来自 EchoExpress GET /plugins/echoexpress/catalog。SLDataAPI 2.6.5 已将录音迁出危险区。',
+    'rec.migratedActions': '时间轴、预览、下载与 stream 在 2.6.5 已迁到 EchoExpress，当前没有对应的 HTTP 路由。',
     'replay.needKey': '回放读取需要控制面 API Key（root + 原生 TLS + danger_replays）',
     'replay.missing': '回放接口不可用（404）。危险区或 danger_replays 未开启',
     'replay.empty': '没有回放',
@@ -994,6 +1009,9 @@ export const dict = {
     'servers.role.viewer': 'VIEWER',
     'servers.members': 'Members',
     'servers.confirmDelete': 'Delete server {name}? Access shared with other members goes offline too.',
+    'servers.voiceTokenSet': 'configured',
+    'servers.voiceTokenSave': 'Save voice token',
+    'servers.voiceTokenSaved': 'Voice token saved; submit empty to clear',
     'servers.membersPanel': '// member roles: viewer = data only · operator = duty ops · manager = members & schedules',
     'servers.memberUser': 'platform username…',
     'servers.memberRole': 'Role',
@@ -1113,6 +1131,10 @@ export const dict = {
     'dash.featuresNone': 'none',
     'dash.hitbox': 'Hitbox',
     'dash.hitboxOff': 'disabled',
+    'dash.modules': 'Modules and companions',
+    'dash.moduleLoaded': 'loaded',
+    'dash.moduleMissing': 'missing',
+    'dash.modulesUnknown': 'not probed yet (2.6.4 does not report module_not_loaded)',
 
     // Player profile panel (/control/player/data)
     'profile.title': 'Player Profile',
@@ -1126,6 +1148,9 @@ export const dict = {
     'err.holidayInactive': 'Holiday feature inactive: this requires {required}, current holiday is {active}.',
     'err.featureUnavailable': 'The current game version does not provide this feature (upstream 501).',
     'err.tlsRequired': 'The game server enforces TLS (tls_mode: required). Access the platform via HTTPS/WSS and retry.',
+    'err.moduleNotLoaded': 'Upstream module {module} is not loaded, so {endpoint} is unavailable. Install and load the matching SLDataAPI module.',
+    'err.companionNotLoaded': 'Companion plugin {module} is not installed or loaded, so {endpoint} is unavailable.',
+    'mod.unknown': 'unknown module',
 
     'players.online': 'online',
     'players.tabOnline': 'ONLINE',
@@ -1157,6 +1182,8 @@ export const dict = {
     // AddServer extras
     'addServer.apiKey': 'Control API Key (optional)',
     'addServer.apiKeyHint': 'SLDataAPI 2.6.0 PEAK: run sldataapi apikey create <id> admin locally, then read the key from the returned one-time file. Leave empty for read-only access.',
+    'addServer.voiceAccessToken': 'EchoExpress voice token (optional)',
+    'addServer.voiceAccessTokenHint': 'SLDataAPI 2.6.5 serves voice through EchoExpress using its access_token. Leave empty to fall back to the API Key for 2.6.4.',
 
     'console.hint': '// Commands run with local server console privileges — use with caution',
     'console.prompt': 'enter server command…',
@@ -1580,6 +1607,7 @@ export const dict = {
     'voice.channels': 'Channel Legend',
     'voice.onlinePlayers': 'Online Players',
     'voice.notEnabled': 'Server voice forwarding is disabled (SLDataAPI voice_enabled)',
+    'voice.needEchoExpress': 'No voice port detected. SLDataAPI 2.6.5 needs the EchoExpress companion plugin',
     'voice.connectFailed': 'Voice stream connection failed',
     'map.lights': 'Lights',
     'map.lightsOff': 'OFF',
@@ -1673,6 +1701,8 @@ export const dict = {
     'rec.timeline': 'Speaker timeline',
     'rec.speakersMissing': 'No speakers.json v2 (legacy archives return 404 for the timeline)',
     'rec.streamNote': 'Preview and download use read_chunk (file=mix / track / zip). stream is native-TLS GET only and is not sent on the control channel',
+    'rec.catalogNotice': 'The list comes from EchoExpress GET /plugins/echoexpress/catalog. SLDataAPI 2.6.5 moved recordings out of DangerZone.',
+    'rec.migratedActions': 'Timeline, preview, download and stream moved to EchoExpress in 2.6.5 and currently have no HTTP route.',
     'replay.needKey': 'Reading replays needs a control API key (root + native TLS + danger_replays)',
     'replay.missing': 'Replay API unavailable (404). Danger zone or danger_replays is off',
     'replay.empty': 'No replays',

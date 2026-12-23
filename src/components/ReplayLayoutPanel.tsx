@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { useT } from '@/i18n'
 import { useControlSource, makeControlQueryFn } from '@/hooks/useControl'
 import { isReplayId, parseReplayList, parseReplayRooms, type ReplayRoom } from '@/api/replayLayout'
+import { describeApiError } from '@/utils/apiErrorText'
 
 function errorStatus(error: unknown): number {
   if (error && typeof error === 'object' && 'status' in error && typeof (error as { status: unknown }).status === 'number') {
@@ -58,7 +59,7 @@ export default function ReplayLayoutPanel() {
     return <p className="border border-dashed border-ink-border px-4 py-10 text-center font-mono text-[12px] text-ink-mute">// {t('replay.missing')}</p>
   }
   if (listQuery.isError) {
-    return <p className="font-mono text-[11px] text-scp-err">{listQuery.error instanceof Error ? listQuery.error.message : String(listQuery.error)}</p>
+    return <p className="font-mono text-[11px] text-scp-err">{describeApiError(listQuery.error, t)}</p>
   }
   if (!listQuery.data) {
     return <div className="flex items-center gap-2 font-mono text-[11px] text-ink-mute"><Loader2 size={12} className="animate-spin" /> {t('common.loading')}</div>
@@ -91,7 +92,7 @@ export default function ReplayLayoutPanel() {
           <p className="font-mono text-[11px] text-ink-mute">// {t('replay.missing')}</p>
         )}
         {mapQuery.isError && errorStatus(mapQuery.error) !== 404 && (
-          <p className="font-mono text-[11px] text-scp-err">{mapQuery.error instanceof Error ? mapQuery.error.message : String(mapQuery.error)}</p>
+          <p className="font-mono text-[11px] text-scp-err">{describeApiError(mapQuery.error, t)}</p>
         )}
         {mapQuery.isFetching && !mapQuery.data && (
           <div className="flex items-center gap-2 font-mono text-[11px] text-ink-mute"><Loader2 size={12} className="animate-spin" /> {t('common.loading')}</div>

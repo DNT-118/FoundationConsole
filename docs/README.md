@@ -11,4 +11,5 @@
 | [PEAK 升级与维护](peak-maintenance.md) | SLDataAPI 2.6.0 PEAK 适配、验证边界和回滚 |
 | [WebSocket 控制设计](ws-control-design.md) | 控制接口 WebSocket 化的协议与实现 |
 | [SLDataAPI 契约补充](slapi-contract-addendum.md) | 平台端已实现、待游戏服侧跟进的接口变更 |
+| [SLDataAPI 2.6.5 适配](sldataapi-265.md) | 模块化核心、EchoExpress 语音与录音、HitINF 命中统计 |
 | [脚本目录](../scripts/README.md) | 安装与开发辅助脚本 |

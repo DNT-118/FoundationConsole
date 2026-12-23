@@ -111,6 +111,19 @@ test('corrupt files fail closed and are never replaced by an empty database', ()
   fs.unlinkSync(file)
 })
 
+test('voiceAccessToken is stored encrypted and omitted updates keep the previous value', () => {
+  const created = store.addServer('owner-voice', {
+    host: 'voice.example', port: 8081, token: 'vt', apiKey: 'ak', voiceAccessToken: 'echo-secret-token',
+  })
+  assert.equal(created.voiceAccessToken, 'echo-secret-token')
+  const raw = fs.readFileSync(path.join(dir, 'servers.json'), 'utf8')
+  assert.ok(!raw.includes('echo-secret-token'))
+  const kept = store.updateServer('owner-voice', created.id, { label: 'kept' })
+  assert.equal(kept.voiceAccessToken, 'echo-secret-token')
+  const cleared = store.updateServer('owner-voice', created.id, { voiceAccessToken: '' })
+  assert.equal(cleared.voiceAccessToken, '')
+})
+
 test('prototype names do not read or mutate inherited users', () => {
   assert.equal(store.getUser('constructor'), null)
   assert.equal(store.getUser('__proto__'), null)

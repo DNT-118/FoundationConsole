@@ -10,6 +10,7 @@ import { useServerQuery } from '@/hooks/useServerQuery'
 import { useServersStore } from '@/store/serversStore'
 import { dataSourceFor } from '@/api/registry'
 import { describeControlError } from '@/utils/controlHint'
+import { describeApiError } from '@/utils/apiErrorText'
 import { featuresKnown, useUpstreamStore } from '@/ws/upstreamStore'
 import { hasFeature } from '@/api/sldataFeatures'
 import type { PluginInfo } from '@/types/api'
@@ -355,7 +356,7 @@ export default function Plugins() {
             )}
             {query.isError && (
               <div className="m-3 border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-scp-err">
-                {query.error instanceof Error ? query.error.message : String(query.error)}
+                {describeApiError(query.error, t)}
               </div>
             )}
             {!query.isLoading && !query.isError && plugins.length === 0 && (

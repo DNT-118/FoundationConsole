@@ -49,7 +49,7 @@ Foundation Console 后端 :3000（server/server.js）
 ## 环境要求
 
 - Node.js **22.14+**（推荐 24）
-- 已安装 SLDataAPI（建议 2.6.4 Profundis 及以上）的 SCP:SL 服务器
+- 已安装 SLDataAPI 的 SCP:SL 服务器：14.x 使用 2.6.4 Profundis；15.0 可使用 2.6.5 模块化核心，并按需安装仓内模块与伴随插件 EchoExpress / HitINF
 
 ## 本地运行
 
@@ -118,9 +118,11 @@ PORT=3000 npm start    # 启动后端，同时托管 dist/
 
 1. 在游戏服 SLDataAPI 配置中设置强随机 `verify_token`（数据口）。
 2. 在游戏服控制台执行 `sldataapi apikey create <id> admin`（或 `duty`）生成控制用 API Key。
-3. 在面板「服务器」页添加服务器：填写游戏服主机、SLDataAPI 端口、VerifyToken、API Key（可选，用于控制、事件、语音）、控制连接方式（HTTP / WebSocket）和轮询间隔。语音端口从 `get_sl_data` 的 `voice_port` 自动获取。
+3. 在面板「服务器」页添加服务器：填写游戏服主机、SLDataAPI 端口、VerifyToken、API Key（可选，用于控制、事件、语音）、可选的 EchoExpress 语音令牌、控制连接方式（HTTP / WebSocket）和轮询间隔。语音端口优先从 `get_sl_data` 的 `voice_port` 获取；2.6.5 若该值为 0，则再读 `GET /plugins/echoexpress/status`。
 
 后端读取数据时调用 `GET /get_sl_data`，控制操作调用 `/control/*`，适配插件走 `/plugins/*`，实时控制使用 SLDataAPI 的 WebSocket 通道。字段与接口细节见 [PEAK 升级与维护](docs/peak-maintenance.md) 和 [SLDataAPI 契约补充](docs/slapi-contract-addendum.md)。
+
+SLDataAPI 2.6.5 把地图、文件、举报、回放等拆成可卸载模块，语音与命中统计分别由 EchoExpress、HitINF 提供。对应 DLL 未加载时上游返回 HTTP 503，且 `code` 为 `module_not_loaded`（弱 `verify_token` 的 503 不是该错误）。控制台会提示缺少哪个模块或伴随插件。2.6.4 仍按原来的 404 / `recording_not_found` 处理。仪表盘「API 健康度」会列出已经探测到的模块与伴随插件状态。
 
 ### 账户与界面设置
 

@@ -2,6 +2,13 @@
 
 本项目的版本变更记录。每个版本的完整说明位于 [docs/release-notes/](docs/release-notes/)，发布时会原样作为 GitHub Release 正文。
 
+## 未发布 — SLDataAPI 2.6.5 适配
+
+- 解析 HTTP / WS 的 `503 module_not_loaded`（提取 `module` 与 `endpoint`），按服务器缓存模块与伴随插件状态；弱 `verify_token` 的 503 不会被当成模块缺失
+- 命中统计：2.6.5 未装 HitINF 时提示安装伴随插件；2.6.4 的 404 仍显示旧说明
+- 语音：可选每台服务器的 `voiceAccessToken`，缺省回退 API Key；2.6.5 可从 EchoExpress status 读取语音口
+- 录音：2.6.5 在旧 `recordings/list` 返回 404 或 DangerZone 未加载时回退 `GET /plugins/echoexpress/catalog`；时间轴 / 下载 / stream 给出迁移说明。2.6.4 的 `recording_not_found` 保持不变
+
 ## v0.3.0 — 2026-12-12
 
 适配 SLDataAPI 2.6.4 Profundis 正式版。完整说明：[docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md)。

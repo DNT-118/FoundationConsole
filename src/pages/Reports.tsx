@@ -8,6 +8,7 @@ import { useT } from '@/i18n'
 import { useI18nStore } from '@/i18n/store'
 import { makeControlQueryFn, useControlMutation, useControlSource } from '@/hooks/useControl'
 import type { ReportRecord } from '@/types/api'
+import { describeApiError } from '@/utils/apiErrorText'
 
 function formatReportTime(value: string, lang: 'zh-CN' | 'en'): string {
   const date = new Date(value)
@@ -84,13 +85,13 @@ export default function Reports() {
 
           {query.isError && (
             <div className="m-3 border border-scp-err/40 bg-scp-err/5 px-3 py-2 font-mono text-[10px] leading-relaxed text-scp-err">
-              {query.error instanceof Error ? query.error.message : String(query.error)}
+              {describeApiError(query.error, t)}
             </div>
           )}
 
           {mutation.isError && (
             <div className="m-3 border border-scp-err/40 bg-scp-err/5 px-3 py-2 font-mono text-[10px] leading-relaxed text-scp-err">
-              {mutation.error instanceof Error ? mutation.error.message : String(mutation.error)}
+              {describeApiError(mutation.error, t)}
             </div>
           )}
 

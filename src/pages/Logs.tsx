@@ -7,6 +7,7 @@ import PageStub from '@/components/PageStub'
 import ControlNotice from '@/components/ControlNotice'
 import { useT } from '@/i18n'
 import { useControlSource, makeControlQueryFn } from '@/hooks/useControl'
+import { describeApiError } from '@/utils/apiErrorText'
 import type { LogTailResult, LogListResult } from '@/types/api'
 
 const LINE_OPTIONS = [200, 500, 1000, 2000]
@@ -148,7 +149,7 @@ function ServerLogs() {
           )}
           {(query.isError || filesQuery.isError) && (
             <div className="m-3 border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-scp-err">
-              {(query.error || filesQuery.error)?.message}
+              {describeApiError(query.error || filesQuery.error, t)}
             </div>
           )}
           {!query.isLoading && !query.isError && logLines.length === 0 && (

@@ -4,6 +4,7 @@ import PageStub from '@/components/PageStub'
 import ControlNotice from '@/components/ControlNotice'
 import { useT } from '@/i18n'
 import { useControlMutation, useControlSource } from '@/hooks/useControl'
+import { describeApiError } from '@/utils/apiErrorText'
 import type { CommandResult } from '@/types/api'
 
 interface LogEntry {
@@ -45,7 +46,7 @@ export default function Console() {
         setEntries((e) => [...e, { id: ++idRef.current, kind: 'mute', text: '(无输出)' }])
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = describeApiError(e, t)
       setEntries((prev) => [...prev, { id: ++idRef.current, kind: 'err', text: `! ${msg}` }])
     }
     requestAnimationFrame(() => {

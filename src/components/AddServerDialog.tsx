@@ -17,6 +17,7 @@ interface FormValues {
   port: number
   token: string
   apiKey: string
+  voiceAccessToken: string
   controlTransport: 'http' | 'ws'
   refetchInterval: number
 }
@@ -26,6 +27,7 @@ const defaults: FormValues = {
   port: DEFAULT_PORT,
   token: '',
   apiKey: '',
+  voiceAccessToken: '',
   controlTransport: 'http',
   refetchInterval: 5000,
 }
@@ -61,6 +63,7 @@ export default function AddServerDialog({ open, onClose }: AddServerDialogProps)
         port: Number(values.port) || DEFAULT_PORT,
         token: values.token.trim(),
         apiKey: values.apiKey?.trim() || undefined,
+        voiceAccessToken: values.voiceAccessToken?.trim() || undefined,
         controlTransport: values.controlTransport === 'ws' ? 'ws' : 'http',
         refetchInterval: Math.max(1000, Number(values.refetchInterval) || 5000),
       })
@@ -158,6 +161,17 @@ export default function AddServerDialog({ open, onClose }: AddServerDialogProps)
                   </Field>
                   <p className="-mt-2 font-mono text-[9px] text-ink-mute">
                     // {t('addServer.apiKeyHint')}
+                  </p>
+                  <Field label={t('addServer.voiceAccessToken')}>
+                    <input
+                      {...register('voiceAccessToken')}
+                      type="password"
+                      placeholder="••••••"
+                      className={inputCls(false)}
+                    />
+                  </Field>
+                  <p className="-mt-2 font-mono text-[9px] text-ink-mute">
+                    // {t('addServer.voiceAccessTokenHint')}
                   </p>
                 </>
               )}

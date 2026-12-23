@@ -223,6 +223,17 @@ function readRecording(raw: unknown): RecordingItem | null {
   }
 }
 
+/**
+ * EchoExpress GET /plugins/echoexpress/catalog：
+ *   { ok, data: { dir_configured, recording_enabled, count, recordings } }
+ * 列表形状与旧 recordings/list 兼容。
+ */
+export function parseEchoExpressCatalog(raw: unknown): RecordingList | null {
+  if (!isRecord(raw)) return null
+  if (raw.ok === true && isRecord(raw.data)) return parseRecordingList(raw.data)
+  return parseRecordingList(raw)
+}
+
 /** 解析 list 响应的 data 对象（控制信封已解包）。 */
 export function parseRecordingList(raw: unknown): RecordingList | null {
   if (!isRecord(raw)) return null

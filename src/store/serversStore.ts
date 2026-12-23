@@ -18,6 +18,10 @@ export interface ServerConfig {
   apiKey?: string
   /** 是否已配置 API Key（服务端脱敏后返回，前端据此决定控制功能是否可用）。 */
   apiKeyConfigured?: boolean
+  /** 可选：EchoExpress 语音口 access_token。列表响应不回传明文。 */
+  voiceAccessToken?: string
+  /** 是否已配置 EchoExpress 语音令牌。 */
+  voiceAccessTokenConfigured?: boolean
   /** 兼容旧平台响应；新服务端与前端均使用 apiKeyConfigured。 */
   controlEnabled?: boolean
   /** 控制接口传输方式（与服务端 controlTransport 对齐，硬互斥）：
@@ -122,6 +126,7 @@ export const useServersStore = create<ServersState>()((set) => ({
         port: Number(input.port) || DEFAULT_PORT,
         token: input.token,
         apiKey: input.apiKey,
+        voiceAccessToken: input.voiceAccessToken,
         label: input.label ?? '',
         controlTransport: input.controlTransport === 'ws' ? 'ws' : 'http',
         refetchInterval: Math.max(1000, Number(input.refetchInterval) || 5000),
@@ -142,6 +147,7 @@ export const useServersStore = create<ServersState>()((set) => ({
         port: patch.port !== undefined ? Number(patch.port) : undefined,
         token: patch.token,
         apiKey: patch.apiKey,
+        voiceAccessToken: patch.voiceAccessToken,
         label: patch.label ?? '',
         controlTransport: patch.controlTransport,
         refetchInterval: patch.refetchInterval,

@@ -3,6 +3,7 @@ import type { DataSource, ServerSnapshotOptions } from './DataSource'
 import { controlErrorFrom } from './controlError'
 import { normalizeServerData } from './normalize'
 import { requestJson } from './request'
+import { useCapabilityStore } from '@/store/capabilityStore'
 
 export interface SlDataApiConfig {
   /** 平台内注册的服务器 ID —— 数据/控制一律走平台端点（serverId 白名单）。 */
@@ -47,7 +48,9 @@ export function createSlDataApi(config: SlDataApiConfig): DataSource {
     if (!raw.success) {
       throw new Error('SLDataAPI: success=false')
     }
-    return normalizeServerData(raw, id)
+    const state = normalizeServerData(raw, id)
+    useCapabilityStore.getState().noteAdaptedPlugins(id, state.adaptedPlugins)
+    return state
   }
 
   /**
@@ -58,7 +61,14 @@ export function createSlDataApi(config: SlDataApiConfig): DataSource {
     path: string,
     opts?: ServerSnapshotOptions,
   ): Promise<unknown> {
-    return request<unknown>('GET', path, undefined, opts)
+    try {
+      const raw = await request<unknown>('GET', path, undefined, opts)
+      useCapabilityStore.getState().notePathSuccess(config.serverId, path)
+      return raw
+    } catch (error) {
+      useCapabilityStore.getState().noteError(config.serverId, error, path)
+      throw error
+    }
   }
 
   async function control(
@@ -69,12 +79,18 @@ export function createSlDataApi(config: SlDataApiConfig): DataSource {
     if (!config.controlEnabled) {
       throw new Error('SLDataAPI: 未配置控制面 API Key')
     }
-    const result = await request<ControlResult>('POST', path, body, opts)
-    if (!result.success) {
-      // 业务错误带结构化信息（409 holiday_inactive / 501 feature_unavailable 等），供 UI 优雅提示
-      throw controlErrorFrom(result)
+    try {
+      const result = await request<ControlResult>('POST', path, body, opts)
+      if (!result.success) {
+        // 业务错误带结构化信息（409 holiday_inactive / 501 feature_unavailable / 503 module_not_loaded 等）
+        throw controlErrorFrom(result)
+      }
+      useCapabilityStore.getState().notePathSuccess(config.serverId, path)
+      return result
+    } catch (error) {
+      useCapabilityStore.getState().noteError(config.serverId, error, path)
+      throw error
     }
-    return result
   }
 
   return {

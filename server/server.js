@@ -109,6 +109,8 @@ function sanitizeServer(s, viewerRole, members) {
     apiKey: s.apiKey ? '••••••' : '',
     apiKeyConfigured: !!s.apiKey,
     controlEnabled: !!s.apiKey,
+    voiceAccessToken: s.voiceAccessToken ? '••••••' : '',
+    voiceAccessTokenConfigured: !!s.voiceAccessToken,
     createdAt: s.createdAt,
     owner: s.owner || s.userId,
     sharedBy: s.sharedBy || undefined,
@@ -551,7 +553,12 @@ async function handleApi(req, res, url, method) {
       }
       const r = await fetchGameServerToBuffer(server, 'GET', path)
       if (!r.ok) {
-        return sendJSON(res, r.status && r.status >= 400 ? r.status : 502, {
+        // 透传上游 JSON（含 2.6.5 的 code / data.module / data.endpoint），避免前端只看到裸 503。
+        const status = r.status && r.status >= 400 ? r.status : 502
+        if (r.data && typeof r.data === 'object') {
+          return sendJSON(res, status, { ...r.data, success: false, message: r.data.message || r.message || '游戏服务器请求失败' })
+        }
+        return sendJSON(res, status, {
           success: false, message: r.message || '游戏服务器请求失败',
         })
       }
@@ -619,7 +626,8 @@ async function handleApi(req, res, url, method) {
       }
       // 越权防御：guest 角色强制不允许 API Key（服务端强制，前端隐藏只是体验层）
       const apiKey = user.role === 'guest' ? '' : String(b.apiKey || b.controlToken || '')
-      const s = store.addServer(user.username, { ...b, apiKey })
+      const voiceAccessToken = user.role === 'guest' ? '' : String(b.voiceAccessToken || '')
+      const s = store.addServer(user.username, { ...b, apiKey, voiceAccessToken })
       return sendJSON(res, 200, { success: true, server: sanitizeServer(s) })
     }
     if (p.startsWith('/api/servers/') && method === 'PUT' && !p.includes('/members/')) {
@@ -639,9 +647,14 @@ async function handleApi(req, res, url, method) {
         return sendJSON(res, 400, { success: false, message: '私网/本机地址仅管理员可注册' })
       }
       const patch = { ...b }
-      if (user.role === 'guest') patch.apiKey = ''
-      else if (b.apiKey !== undefined || b.controlToken !== undefined) {
+      if (user.role === 'guest') {
+        patch.apiKey = ''
+        patch.voiceAccessToken = ''
+      } else if (b.apiKey !== undefined || b.controlToken !== undefined) {
         patch.apiKey = String(b.apiKey ?? b.controlToken ?? '')
+      }
+      if (user.role !== 'guest' && b.voiceAccessToken !== undefined) {
+        patch.voiceAccessToken = String(b.voiceAccessToken || '')
       }
       const s = store.updateServer(user.username, id, patch)
       if (s) wsHub.invalidateServer(id)
@@ -1258,9 +1271,10 @@ async function handleVoiceUpgrade(req, socket, head) {
       return deny(403, 'proxy: 私网目标仅管理员可用'), true
     }
 
-    // 4. API Key 注入（凭据平台存储，浏览器不持有）
+    // 4. 语音口令：优先 EchoExpress voiceAccessToken，否则回退 SLDataAPI API Key（兼容 2.6.4）
     const apiKey = match.apiKey || ''
-    if (!apiKey) return deny(403, 'proxy: 该服务器未配置 API Key'), true
+    const voiceToken = match.voiceAccessToken || apiKey
+    if (!voiceToken) return deny(403, 'proxy: 该服务器未配置语音访问令牌或 API Key'), true
 
     // R4 成员角色强制：语音监听属于值班操作 → operator+
     const memberRole = store.accessRole(user.username, match.id)
@@ -1282,7 +1296,9 @@ async function handleVoiceUpgrade(req, socket, head) {
           Upgrade: 'websocket',
           'Sec-WebSocket-Key': upstreamKey,
           'Sec-WebSocket-Version': '13',
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${voiceToken}`,
+          'X-DNTOF-Voice-Key': voiceToken,
+          'X-SLDataAPI-Key': voiceToken,
         },
         timeout: 8000,
       })
@@ -1322,7 +1338,7 @@ async function handleVoiceUpgrade(req, socket, head) {
     upstream.socket.once('error', closePeer)
     const sessionCheck = setInterval(() => {
       const live = currentUser(req)
-      if (!live || live.role === 'guest' || !store.listServers(live.username).some(s => s.id === match.id && s.apiKey === apiKey)) closePeer()
+      if (!live || live.role === 'guest' || !store.listServers(live.username).some(s => s.id === match.id && (s.voiceAccessToken || s.apiKey) === voiceToken)) closePeer()
     }, 30000)
     sessionCheck.unref()
     socket.once('close', () => clearInterval(sessionCheck))

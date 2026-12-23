@@ -3,12 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useControlSource, makeControlQueryFn } from '@/hooks/useControl'
 import { useI18nStore } from '@/i18n/store'
+import { useT } from '@/i18n'
+import { describeApiError } from '@/utils/apiErrorText'
 import ControlNotice from './ControlNotice'
 
 interface AuditEntry { time: string; actor: string; endpoint: string; body: string; success: boolean; message: string }
 
 export default function AuditLog() {
   const zh = useI18nStore(s => s.lang) === 'zh-CN'
+  const t = useT()
   const { server, control, tokenConfigured } = useControlSource()
   const [limit, setLimit] = useState(100)
   const [filter, setFilter] = useState('')
@@ -30,7 +33,7 @@ export default function AuditLog() {
       <button disabled={!control || query.isFetching} onClick={() => void query.refetch()} className="flex items-center gap-2 border border-ink-border px-3 py-2 text-sm disabled:opacity-40"><RefreshCw size={14} />{zh ? '刷新' : 'Refresh'}</button>
     </div>
     {query.isFetching && <p role="status" className="text-sm text-ink-mute">{zh ? '正在读取审计记录…' : 'Loading audit records…'}</p>}
-    {query.isError && <p role="alert" className="border border-scp-err/40 p-3 text-sm text-scp-err">{query.error.message}</p>}
+    {query.isError && <p role="alert" className="border border-scp-err/40 p-3 text-sm text-scp-err">{describeApiError(query.error, t)}</p>}
     {!query.isError && !query.isPending && entries.length === 0 && <p className="p-4 text-sm text-ink-mute">{zh ? '没有匹配的审计记录。' : 'No matching audit records.'}</p>}
     <div className="divide-y divide-ink-border border border-ink-border">
       {entries.map((e, i) => <details key={`${e.time}-${i}`} className="p-3">

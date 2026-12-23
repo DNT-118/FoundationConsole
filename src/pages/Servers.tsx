@@ -76,7 +76,10 @@ function ServerCard({
   const role = server.role ?? 'owner'
   const canManageMembers = role === 'owner' || role === 'manager'
   const remove = useServersStore((s) => s.remove)
+  const update = useServersStore((s) => s.update)
   const [membersOpen, setMembersOpen] = useState(false)
+  const [voiceToken, setVoiceToken] = useState('')
+  const [voiceMsg, setVoiceMsg] = useState<string | null>(null)
 
   return (
     <div
@@ -166,6 +169,44 @@ function ServerCard({
           </button>
         )}
       </div>
+
+      {role === 'owner' && (
+        <form
+          className="mt-3 flex flex-wrap items-end gap-2 border-t border-ink-border pt-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            setVoiceMsg(null)
+            void update(server.id, {
+              host: server.host,
+              port: server.port,
+              voiceAccessToken: voiceToken,
+            }).then(() => {
+              setVoiceToken('')
+              setVoiceMsg(t('servers.voiceTokenSaved'))
+            }).catch((error: unknown) => {
+              setVoiceMsg(error instanceof Error ? error.message : String(error))
+            })
+          }}
+        >
+          <label className="min-w-0 flex-1">
+            <span className="mb-1 block font-mono text-[9px] uppercase tracking-wider text-ink-mute">
+              {t('addServer.voiceAccessToken')}
+              {server.voiceAccessTokenConfigured ? ` · ${t('servers.voiceTokenSet')}` : ''}
+            </span>
+            <input
+              type="password"
+              value={voiceToken}
+              onChange={(event) => setVoiceToken(event.target.value)}
+              placeholder="••••••"
+              className="w-full border border-ink-border bg-ink px-2 py-1 font-mono text-[11px] text-foreground placeholder:text-ink-mute focus:border-inverse focus:outline-none"
+            />
+          </label>
+          <button type="submit" className="border border-ink-border px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-ink-mute hover:border-inverse hover:text-foreground">
+            {t('servers.voiceTokenSave')}
+          </button>
+          {voiceMsg && <span className="w-full font-mono text-[9px] text-ink-mute">{voiceMsg}</span>}
+        </form>
+      )}
 
       {membersOpen && canManageMembers && (
         <MemberPanel serverId={server.id} owner={server.owner ?? ''} />

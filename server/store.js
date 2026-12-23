@@ -166,6 +166,7 @@ function encryptServer(s, mk) {
     ...rest,
     token: crypto.encrypt(s.token ?? '', mk),
     apiKey: s.apiKey ? crypto.encrypt(s.apiKey, mk) : '',
+    voiceAccessToken: s.voiceAccessToken ? crypto.encrypt(s.voiceAccessToken, mk) : '',
   }
 }
 
@@ -180,6 +181,7 @@ function decryptServer(s, mk) {
     members: rest.members && typeof rest.members === 'object' ? rest.members : {},
     token: crypto.decrypt(s.token, mk) ?? '',
     apiKey: encryptedApiKey ? (crypto.decrypt(encryptedApiKey, mk) ?? '') : '',
+    voiceAccessToken: s.voiceAccessToken ? (crypto.decrypt(s.voiceAccessToken, mk) ?? '') : '',
   }
 }
 
@@ -274,6 +276,7 @@ function addServer(userId, input) {
     port: Number(input.port) || 8081,
     token: String(input.token || ''),
     apiKey: String(input.apiKey || input.controlToken || ''),
+    voiceAccessToken: String(input.voiceAccessToken || ''),
     label: input.label || '',
     controlTransport: input.controlTransport === 'ws' ? 'ws' : 'http',
     refetchInterval: Math.max(1000, Number(input.refetchInterval) || 5000),
@@ -299,6 +302,7 @@ function updateServer(userId, id, patch) {
     apiKey: patch.apiKey !== undefined
       ? String(patch.apiKey)
       : (patch.controlToken !== undefined ? String(patch.controlToken) : cur.apiKey),
+    voiceAccessToken: patch.voiceAccessToken !== undefined ? String(patch.voiceAccessToken) : (cur.voiceAccessToken || ''),
     label: patch.label !== undefined ? String(patch.label) : cur.label,
     controlTransport: patch.controlTransport !== undefined ? (patch.controlTransport === 'ws' ? 'ws' : 'http') : cur.controlTransport,
     refetchInterval: patch.refetchInterval !== undefined ? Math.max(1000, Number(patch.refetchInterval)) : cur.refetchInterval,

@@ -5,6 +5,8 @@
  * 翻译成本地化文案；其余错误原样透出（上游 message 已可读）。
  */
 import { holidayInactiveInfo, isControlError } from '../api/controlError.ts'
+import { moduleNotLoadedFrom } from '../api/moduleNotLoaded.ts'
+import { canonicalCapability, isCompanion } from '../api/sldataCapabilities.ts'
 import type { TKey } from '@/i18n/dict'
 
 type T = (key: TKey) => string
@@ -40,6 +42,13 @@ export function describeControlError(e: unknown, t: T): string {
   if (isControlError(e)) {
     if (e.code === 'feature_unavailable') return t('err.featureUnavailable')
     if (e.code === 'tls_required') return t('err.tlsRequired')
+  }
+  const missing = moduleNotLoadedFrom(e)
+  if (missing) {
+    const canonical = canonicalCapability(missing.module)
+    const name = canonical ?? (missing.module || t('mod.unknown'))
+    const key = canonical && isCompanion(canonical) ? 'err.companionNotLoaded' : 'err.moduleNotLoaded'
+    return fill(t(key), { module: name, endpoint: missing.endpoint || '—' })
   }
   return e instanceof Error ? e.message : String(e)
 }

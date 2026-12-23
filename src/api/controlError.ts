@@ -7,6 +7,8 @@
  *   - 501 + code=feature_unavailable  当前游戏版本缺少该功能（dummies 等）
  *   - 426 + code=tls_required        上游要求 TLS（tls_mode: required）
  *   - 404 + code=transport_mismatch  传输协商（平台已自动翻转重试，一般不会透传到这里）
+ *   - 503 + code=module_not_loaded   SLDataAPI 2.6.5 模块或伴随插件未加载
+ *     （弱 verify_token 的 fail-closed 也是 503，但 code 不同，不能当成模块缺失）
  * 平台自身错误（403 访客、404 服务器不存在等）没有 data.code。
  */
 import type { ControlResult } from '@/types/api'
@@ -34,6 +36,7 @@ export const ControlErrorCode = {
   FeatureUnavailable: 'feature_unavailable',
   TlsRequired: 'tls_required',
   TransportMismatch: 'transport_mismatch',
+  ModuleNotLoaded: 'module_not_loaded',
 } as const
 
 export function isControlError(e: unknown): e is ControlError {
@@ -42,8 +45,13 @@ export function isControlError(e: unknown): e is ControlError {
 
 /** 从统一 ControlResult（success=false）构造 ControlError，提取 data.code 与 status。 */
 export function controlErrorFrom(result: ControlResult): ControlError {
+  const envelope = result as ControlResult & { code?: unknown }
   const data = result.data && typeof result.data === 'object' ? (result.data as Record<string, unknown>) : undefined
-  const code = typeof data?.code === 'string' ? data.code : ''
+  const nested = data?.data && typeof data.data === 'object' ? data.data as Record<string, unknown> : undefined
+  const code = typeof envelope.code === 'string' && envelope.code
+    ? envelope.code
+    : typeof data?.code === 'string' ? data.code
+      : typeof nested?.code === 'string' ? nested.code : ''
   return new ControlError(result.message || '操作失败', result.status ?? 0, code, result.data)
 }
 

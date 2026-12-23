@@ -53,7 +53,7 @@
 
 ## 数据加密
 
-`server/data/master.key` 或 `PFC_MASTER_KEY` 用于 AES-256-GCM 加密控制 Token、SMTP 凭据、Steam Key 和 TOTP Secret。密码采用带随机盐的 scrypt 哈希，不可解密。
+`server/data/master.key` 或 `PFC_MASTER_KEY` 用于 AES-256-GCM 加密 VerifyToken、API Key、EchoExpress 语音令牌、SMTP 凭据、Steam Key 和 TOTP Secret。密码采用带随机盐的 scrypt 哈希，不可解密。
 
 主密钥与加密数据必须成套备份；只恢复 JSON 而缺失原主密钥会导致加密字段无法读取。
 

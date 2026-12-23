@@ -7,6 +7,9 @@ import RecordingsPanel from '@/components/RecordingsPanel'
 import { useServerQuery } from '@/hooks/useServerQuery'
 import { useServersStore } from '@/store/serversStore'
 import { parseSteamId } from '@/utils/steamId'
+import { dataSourceFor } from '@/api/registry'
+import { DEFAULT_VOICE_PORT, ECHOEXPRESS_STATUS_PATH, readEchoExpressVoicePort } from '@/api/sldataCapabilities'
+import { useQuery } from '@tanstack/react-query'
 import type { SlPlayer } from '@/types/api'
 
 /** 频道枚举 → 显示名（与 SLDataAPI VoiceChatChannel 一致；图例只展示 4 个常用频道）。 */
@@ -53,9 +56,27 @@ export default function Voice() {
   const wsRef = useRef<WebSocket | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
 
-  // 语音端口：从 /get_sl_data 的 voicePort 读（SLDataAPI 启用语音时非 0）
-  const voicePort = serverData?.voicePort ?? 0
+  // 语音端口：优先 /get_sl_data.voice_port（2.6.4 与仍保留该字段的 2.6.5）。
+  // 2.6.5 语音改由 EchoExpress 提供；voice_port 为 0 时再读 /plugins/echoexpress/status。
+  const reportedPort = serverData?.voicePort ?? 0
+  const echoQuery = useQuery({
+    queryKey: ['echoexpress', 'status', activeServer?.id],
+    enabled: !!activeServer && reportedPort <= 0,
+    refetchInterval: 15000,
+    queryFn: async ({ signal }) => {
+      const ds = dataSourceFor(activeServer!)
+      if (!ds.fetchReadOnly) return 0
+      try {
+        const raw = await ds.fetchReadOnly(ECHOEXPRESS_STATUS_PATH, { signal })
+        return readEchoExpressVoicePort(raw) || DEFAULT_VOICE_PORT
+      } catch {
+        return 0
+      }
+    },
+  })
+  const voicePort = reportedPort > 0 ? reportedPort : (echoQuery.data ?? 0)
   const enabled = voicePort > 0
+  const echoMissing = reportedPort <= 0 && echoQuery.isFetched && (echoQuery.data ?? 0) <= 0
 
   // 1.5s 无新包 = 停止说话（超时清理）
   useEffect(() => {
@@ -245,7 +266,7 @@ export default function Voice() {
   return (
     <PageStub code="M-09" title={t('nav.voice')}>
       <div className="flex h-full flex-col space-y-3">
-        <ControlNotice show={!activeServer?.controlEnabled} />
+        <ControlNotice show={!activeServer?.controlEnabled && !activeServer?.voiceAccessTokenConfigured} />
         <div className="flex items-center gap-1">
           {([['live', t('voice.tabLive')], ['recordings', t('voice.tabRecordings')]] as const).map(([key, label]) => (
             <button
@@ -273,7 +294,7 @@ export default function Voice() {
           </span>
           {!enabled && (
             <span className="font-mono text-[10px] text-scp-err">
-              // {t('voice.notEnabled')}
+              // {echoMissing ? t('voice.needEchoExpress') : t('voice.notEnabled')}
             </span>
           )}
           <div className="ml-auto flex gap-2">

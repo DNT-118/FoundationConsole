@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import type { ControlResult } from '@/types/api'
 import { dataSourceFor } from '@/api/registry'
 import { controlErrorFrom } from '@/api/controlError'
+import { useCapabilityStore } from '@/store/capabilityStore'
 import { useServersStore } from '@/store/serversStore'
 import { wsHub, useHubStatus } from '@/ws/hub'
 
@@ -22,11 +23,21 @@ export function useControlSource() {
   const control = server && tokenConfigured
     ? async (path: string, body?: unknown, opts?: { signal?: AbortSignal }): Promise<ControlResult> => {
         // Choose a transport before sending. Never replay a command after an ambiguous failure.
-        const result = useHubStatus.getState().usable
-          ? await wsHub.call(server.id, path, body, opts?.signal)
-          : await ds!.control!(path, body, opts)
-        if (!result.success) throw controlErrorFrom(result)
-        return result
+        try {
+          const result = useHubStatus.getState().usable
+            ? await wsHub.call(server.id, path, body, opts?.signal)
+            : await ds!.control!(path, body, opts)
+          if (!result.success) {
+            const err = controlErrorFrom(result)
+            useCapabilityStore.getState().noteError(server.id, err, path)
+            throw err
+          }
+          useCapabilityStore.getState().notePathSuccess(server.id, path)
+          return result
+        } catch (error) {
+          useCapabilityStore.getState().noteError(server.id, error, path)
+          throw error
+        }
       }
     : null
 

@@ -6,6 +6,7 @@ import ControlNotice from '@/components/ControlNotice'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import { useT } from '@/i18n'
 import { useControlMutation, useControlSource, makeControlQueryFn } from '@/hooks/useControl'
+import { describeApiError } from '@/utils/apiErrorText'
 import type { BanEntry } from '@/types/api'
 
 interface BanListData {
@@ -145,7 +146,7 @@ export default function BanList() {
           )}
           {query.isError && (
             <div className="m-3 border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-scp-err">
-              {query.error instanceof Error ? query.error.message : String(query.error)}
+              {describeApiError(query.error, t)}
             </div>
           )}
           {!query.isLoading && !query.isError && bans.length === 0 && (

@@ -13,6 +13,7 @@ import { featuresKnown, useUpstreamStore } from '@/ws/upstreamStore'
 import { hasFeature } from '@/api/sldataFeatures'
 import { chunkedRead, chunkedWrite, ChunkCancelled, FILE_MAX_WRITE_BYTES, sha256Hex } from '@/api/filesChunk'
 import { describeControlError } from '@/utils/controlHint'
+import { describeApiError } from '@/utils/apiErrorText'
 import type { FileListResult, FileReadResult } from '@/types/api'
 
 function fmtSize(n: number): string {
@@ -220,7 +221,7 @@ export default function Files() {
 
         {listQuery.isError && (
           <div className="border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-scp-err">
-            {listQuery.error instanceof Error ? listQuery.error.message : String(listQuery.error)}
+            {describeApiError(listQuery.error, t)}
           </div>
         )}
 
@@ -358,7 +359,7 @@ export default function Files() {
 
             {readQuery.isError && (
               <div className="m-3 border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] text-scp-err">
-                {readQuery.error instanceof Error ? readQuery.error.message : String(readQuery.error)}
+                {describeApiError(readQuery.error, t)}
               </div>
             )}
             <textarea
@@ -371,7 +372,7 @@ export default function Files() {
             />
             {mutation.isError && (
               <div className="m-3 border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] text-scp-err">
-                {mutation.error instanceof Error ? mutation.error.message : String(mutation.error)}
+                {describeApiError(mutation.error, t)}
               </div>
             )}
             <div className="border-t border-ink-border px-3 py-1.5 font-mono text-[9px] text-ink-mute">

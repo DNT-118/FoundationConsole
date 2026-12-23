@@ -7,6 +7,7 @@ import ControlNotice from '@/components/ControlNotice'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import { nukeText, phaseText } from '@/utils/serverDisplay'
 import { describeControlError, fill, holidayLabel } from '@/utils/controlHint'
+import { describeApiError } from '@/utils/apiErrorText'
 import { useT } from '@/i18n'
 import { useControlMutation, useControlSource, makeControlQueryFn, type ControlCall } from '@/hooks/useControl'
 import { useServerQuery } from '@/hooks/useServerQuery'
@@ -774,7 +775,7 @@ export default function RemoteAdmin() {
 
               {dummiesQuery.isError && (
                 <div className="mt-2 border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] text-scp-err">
-                  {describeControlError(dummiesQuery.error, t)}
+                  {describeApiError(dummiesQuery.error, t)}
                 </div>
               )}
               {dummies && dummies.dummies.length === 0 && (
@@ -888,7 +889,7 @@ export default function RemoteAdmin() {
 
               {slpQuery.isError && (
                 <div className="mt-3 border-l-2 border-scp-err/60 bg-scp-err/5 px-2 py-1.5 font-mono text-[10px] text-scp-err">
-                  {slpQuery.error instanceof Error ? slpQuery.error.message : String(slpQuery.error)}
+                  {describeApiError(slpQuery.error, t)}
                 </div>
               )}
 

@@ -12,18 +12,19 @@ interface EndpointDoc {
 }
 
 const ENDPOINTS: EndpointDoc[] = [
-  { method: 'GET', path: '/plugins/adapted', auth: 'verify', desc: { zh: '适配插件发现；只读子路由使用 GET /plugins/<id>/<route>。', en: 'Adapted plugin discovery; read-only routes use GET /plugins/<id>/<route>.' } },
+  { method: 'GET', path: '/plugins/adapted', auth: 'verify', desc: { zh: '适配插件发现；只读子路由使用 GET /plugins/<id>/<route>。2.6.5 伴随插件含 echoexpress / hitinf。', en: 'Adapted plugin discovery; read-only routes use GET /plugins/<id>/<route>. 2.6.5 companions include echoexpress / hitinf.' } },
+  { method: 'GET', path: '/plugins/echoexpress/catalog', auth: 'verify', desc: { zh: 'EchoExpress 录音目录。形状兼容旧 recordings/list。时间轴与下载在 2.6.5 暂无 HTTP 路由。', en: 'EchoExpress recording catalog, compatible with the legacy recordings/list shape. Timeline and download have no HTTP route on 2.6.5.' } },
   {
     method: 'GET', path: '/get_sl_data', auth: 'verify',
     desc: { zh: '服务器实时数据：玩家列表（含 SteamID）、队伍分布、回合/核弹状态、游戏版本 game_version、当前节日 active_holiday、语音端口 voice_port、可选 hitbox_summary、DNT_OF 插件探测、适配插件列表。', en: 'Live server data: players (with SteamID), team counts, round/warhead state, game_version, active_holiday, voice_port, optional hitbox_summary, DNT_OF plugin detection, adapted plugin list.' },
   },
   {
     method: 'GET', path: '/get_hitbox_stats', auth: 'verify',
-    desc: { zh: '11 区枪械命中统计。查询：player_id、userid（兼容 user_id）、recent=1。关闭时 enabled:false；更早的服务器返回 404。', en: '11-zone firearm hitbox stats. Query: player_id, userid (alias user_id), recent=1. Disabled servers return enabled:false; older servers return 404.' },
+    desc: { zh: '11 区枪械命中统计。查询：player_id、userid（兼容 user_id）、recent=1。关闭时 enabled:false；2.6.4 无此路由时 404；2.6.5 未装 HitINF 时 503 module_not_loaded。', en: '11-zone firearm hitbox stats. Query: player_id, userid (alias user_id), recent=1. Disabled servers return enabled:false; 2.6.4 returns 404 when the route is absent; 2.6.5 returns 503 module_not_loaded when HitINF is missing.' },
   },
   {
     method: 'POST', path: '/control/danger/recordings/list', auth: 'control',
-    desc: { zh: '录音列表。layout=player_tracks 且 mix_available 时可用 file=mix / file=track；legacy_channels 或 mix_available=false 只下载 zip。', en: 'Recording list. file=mix / file=track when layout is player_tracks and mix_available; legacy_channels or mix_available=false keeps the zip download.' },
+    desc: { zh: '录音列表（2.6.4 危险区）。layout=player_tracks 且 mix_available 时可用 file=mix / file=track。2.6.5 该路径 404，平台改读 GET /plugins/echoexpress/catalog。', en: 'Recording list (2.6.4 danger zone). file=mix / file=track when layout is player_tracks and mix_available. On 2.6.5 this path returns 404 and the console falls back to GET /plugins/echoexpress/catalog.' },
   },
   {
     method: 'POST', path: '/control/danger/replays/map', auth: 'control',
@@ -182,7 +183,7 @@ export default function Api() {
   return (
     <PageStub code="M-13" title={t('nav.api')}>
       <div className="flex h-full flex-col space-y-3">
-        <p className="text-sm text-ink-mute">{langKey === 'zh' ? 'SLDataAPI 2.6.x（main · bb002dd 之后）：数据口使用 VerifyToken（Bearer / X-SLDataAPI-Token）；控制、事件与语音使用 API Key（Bearer / X-SLDataAPI-Key，duty/admin 角色创建时固定）。平台自动注入凭据。节日相关功能未开启时上游返回 409 holiday_inactive，控制台会给出友好提示。' : 'SLDataAPI 2.6.x (main, after bb002dd): data uses a VerifyToken (Bearer / X-SLDataAPI-Token); control, events and voice use API Keys (Bearer / X-SLDataAPI-Key, duty/admin role fixed at creation). The platform injects credentials. Holiday-gated features return 409 holiday_inactive when inactive, surfaced with a friendly hint.'}</p>
+        <p className="text-sm text-ink-mute">{langKey === 'zh' ? 'SLDataAPI 2.6.x：数据口使用 VerifyToken（Bearer / X-SLDataAPI-Token）；控制与事件使用 API Key。2.6.5 起语音口由 EchoExpress 提供，优先使用服务器配置的 voiceAccessToken，否则回退 API Key。未加载模块或伴随插件时上游返回 503 且 code 为 module_not_loaded（弱 verify_token 的 503 不是该错误）。节日功能未开启时返回 409 holiday_inactive。' : 'SLDataAPI 2.6.x: data uses a VerifyToken (Bearer / X-SLDataAPI-Token); control and events use API Keys. From 2.6.5 the voice port is served by EchoExpress: the platform prefers the per-server voiceAccessToken and falls back to the API Key. Missing modules or companions return 503 with code module_not_loaded (a weak verify_token 503 is a different error). Inactive holiday features return 409 holiday_inactive.'}</p>
         {active && (
           <p className="font-mono text-[10px] text-ink-mute">
             // {t('api.base')}: <span className="text-foreground">{serverBaseUrl(active)}</span>

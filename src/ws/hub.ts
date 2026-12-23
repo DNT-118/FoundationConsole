@@ -11,7 +11,8 @@ import { useWsStateStore } from '@/ws/stateStore'
 import { useWsEventsStore } from '@/ws/eventsStore'
 import { useUpstreamStore } from '@/ws/upstreamStore'
 import { readHelloCapabilities } from '@/api/sldataFeatures'
-import { ApiError } from '@/api/request'
+import { ApiError, apiErrorFromPayload } from '@/api/request'
+import { useCapabilityStore } from '@/store/capabilityStore'
 import type { ControlResult } from '@/types/api'
 
 /** hub 可用性状态（响应式：unavailable 翻转时驱动各 hook 回退/恢复）。 */
@@ -34,6 +35,7 @@ interface PendingCall {
   resolve: (r: ControlResult) => void
   reject: (e: Error) => void
   timer: number
+  path: string
 }
 
 const MAX_BACKOFF_MS = 30000
@@ -216,6 +218,10 @@ class WsHub {
       case 'state': {
         const serverId = String(msg.serverId ?? '')
         useWsStateStore.getState().applyState(serverId, msg.raw)
+        const raw = msg.raw && typeof msg.raw === 'object' ? msg.raw as { adapted_plugins?: unknown } : null
+        if (raw && Array.isArray(raw.adapted_plugins)) {
+          useCapabilityStore.getState().noteAdaptedPlugins(serverId, raw.adapted_plugins as { id?: string }[])
+        }
         break
       }
       case 'error': {
@@ -235,7 +241,17 @@ class WsHub {
           const inner = rawData && typeof rawData === 'object' && 'data' in rawData
             ? (rawData as { data?: unknown }).data
             : rawData
-          if (!m.ok) { p.reject(new ApiError(m.message || `上游返回 HTTP ${m.status ?? 0}`, m.status)); break }
+          if (!m.ok) {
+            const err = apiErrorFromPayload(
+              m.data && typeof m.data === 'object' ? m.data : { message: m.message, status: m.status },
+              m.status ?? 0,
+              m.message || `上游返回 HTTP ${m.status ?? 0}`,
+            )
+            useCapabilityStore.getState().noteError(m.serverId, err, p.path)
+            p.reject(err)
+            break
+          }
+          useCapabilityStore.getState().notePathSuccess(m.serverId, p.path)
           p.resolve({
             success: m.ok && !(rawData && typeof rawData === 'object' && 'success' in rawData && rawData.success === false),
             message: m.message || (rawData && typeof rawData === 'object' && 'message' in rawData ? String(rawData.message) : '') || (m.ok ? '' : `上游返回 HTTP ${m.status ?? 0}`),
@@ -326,6 +342,7 @@ class WsHub {
         resolve: result => { cleanup(); resolve(result) },
         reject: error => { cleanup(); reject(error) },
         timer,
+        path,
       })
       signal?.addEventListener('abort', abort, { once: true })
       const sendNow = () => {

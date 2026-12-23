@@ -11,6 +11,8 @@ import { holidayLabel } from '@/utils/controlHint'
 import { useT } from '@/i18n'
 import { useThemeStore } from '@/store/themeStore'
 import { featuresKnown, useUpstreamStore } from '@/ws/upstreamStore'
+import { useCapabilityStore } from '@/store/capabilityStore'
+import { COMPANION_PLUGINS, CORE_MODULES } from '@/api/sldataCapabilities'
 import type { TKey } from '@/i18n/dict'
 import type { FoundationStatus } from '@/types/api'
 import type { ReactNode } from 'react'
@@ -35,6 +37,7 @@ export default function Dashboard() {
   const theme = useThemeStore((s) => s.theme)
   // 上游 hello 能力信息（WS 控制通道连接的服务器）
   const upstream = useUpstreamStore((s) => (activeId ? s.byServer[activeId] : undefined))
+  const capabilities = useCapabilityStore((s) => (activeId ? s.byServer[activeId] : undefined))
   // 总览健康点的"现在"（每 30s 重渲染一次驱动陈旧判定）
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -116,6 +119,28 @@ export default function Dashboard() {
                     <span key={name} className="border border-ink-border px-1 py-0.5 text-foreground">{name}</span>
                   ))
                 )}
+              </div>
+            )}
+            {capabilities && (
+              <div className="mt-2 space-y-1 font-mono text-[9px]">
+                <div className="text-ink-mute">{t('dash.modules')}</div>
+                <div className="flex flex-wrap gap-1">
+                  {[...CORE_MODULES, ...COMPANION_PLUGINS].map((id) => {
+                    const state = capabilities.modules[id]
+                    if (state === 'unknown') return null
+                    return (
+                      <span
+                        key={id}
+                        className={`border px-1 py-0.5 ${state === 'loaded' ? 'border-scp-safe/50 text-scp-safe' : 'border-scp-warn/50 text-scp-warn'}`}
+                      >
+                        {id}:{state === 'loaded' ? t('dash.moduleLoaded') : t('dash.moduleMissing')}
+                      </span>
+                    )
+                  })}
+                  {[...CORE_MODULES, ...COMPANION_PLUGINS].every((id) => capabilities.modules[id] === 'unknown') && (
+                    <span className="text-ink-mute">{t('dash.modulesUnknown')}</span>
+                  )}
+                </div>
               </div>
             )}
           </Card>

@@ -12,6 +12,7 @@ import {
   decodeBase64,
   isRecordingId,
   isTrackId,
+  parseEchoExpressCatalog,
   parseRecordingChunk,
   parseRecordingList,
   parseSpeakersV2,
@@ -20,6 +21,11 @@ import {
   type RecordingItem,
   type SpeakersV2,
 } from '@/api/recordings'
+import { dataSourceFor } from '@/api/registry'
+import { ECHOEXPRESS_CATALOG_PATH } from '@/api/sldataCapabilities'
+import { isModuleNotLoadedError } from '@/api/moduleNotLoaded'
+import { describeApiError } from '@/utils/apiErrorText'
+import { useServersStore } from '@/store/serversStore'
 
 function errorStatus(error: unknown): number {
   if (error && typeof error === 'object' && 'status' in error && typeof (error as { status: unknown }).status === 'number') {
@@ -32,11 +38,14 @@ const DOWNLOAD_CAP_BYTES = 48 * 1024 * 1024
 
 export default function RecordingsPanel() {
   const t = useT()
-  const { control, tokenConfigured } = useControlSource()
+  const { control, tokenConfigured, server } = useControlSource()
+  const servers = useServersStore((s) => s.servers)
+  const active = servers.find((item) => item.id === server?.id) ?? server
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [catalogMode, setCatalogMode] = useState(false)
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -47,10 +56,30 @@ export default function RecordingsPanel() {
     enabled: !!control,
     refetchInterval: 15000,
     queryFn: async (opts) => {
-      const raw = await makeControlQueryFn<unknown>(control!, '/control/danger/recordings/list', { limit: 50 })(opts)
-      const parsed = parseRecordingList(raw)
-      if (!parsed) throw new Error('recordings list shape')
-      return parsed
+      try {
+        const raw = await makeControlQueryFn<unknown>(control!, '/control/danger/recordings/list', { limit: 50 })(opts)
+        const parsed = parseRecordingList(raw)
+        if (!parsed) throw new Error('recordings list shape')
+        setCatalogMode(false)
+        return parsed
+      } catch (error) {
+        const status = errorStatus(error)
+        // 2.6.5：DangerZone 不再处理 recordings/*（404）；未加载 DangerZone 时为 503。
+        // 回退 EchoExpress catalog。2.6.4 危险区关闭仍是 404，catalog 也会 404，继续显示旧说明。
+        if (status !== 404 && !(status === 503 && isModuleNotLoadedError(error))) throw error
+        const ds = active ? dataSourceFor(active) : null
+        if (!ds?.fetchReadOnly) throw error
+        try {
+          const catalog = await ds.fetchReadOnly(ECHOEXPRESS_CATALOG_PATH, { signal: opts.signal })
+          const parsed = parseEchoExpressCatalog(catalog)
+          if (!parsed) throw new Error('echoexpress catalog shape')
+          setCatalogMode(true)
+          return parsed
+        } catch (catalogError) {
+          if (errorStatus(catalogError) === 404) throw error
+          throw catalogError
+        }
+      }
     },
   })
 
@@ -59,7 +88,7 @@ export default function RecordingsPanel() {
 
   const timelineQuery = useQuery({
     queryKey: ['recordings', 'timeline', selected?.id],
-    enabled: !!control && !!selected && access?.kind === 'player_tracks' && selected.speakersAvailable && isRecordingId(selected.id),
+    enabled: !!control && !catalogMode && !!selected && access?.kind === 'player_tracks' && selected.speakersAvailable && isRecordingId(selected.id),
     queryFn: async (opts) => {
       const raw = await makeControlQueryFn<unknown>(control!, '/control/danger/recordings/timeline', { id: selected!.id })(opts)
       return parseSpeakersV2(raw)
@@ -67,6 +96,10 @@ export default function RecordingsPanel() {
   })
 
   async function pull(item: RecordingItem, file: RecordingFileKind, trackId?: string, preview = false) {
+    if (catalogMode) {
+      setNote(t('rec.migratedActions'))
+      return
+    }
     if (!control || !isRecordingId(item.id)) return
     if (file === 'track' && (!trackId || !isTrackId(trackId))) return
     const key = `${file}:${trackId ?? ''}:${preview ? 'preview' : 'download'}`
@@ -120,7 +153,7 @@ export default function RecordingsPanel() {
         URL.revokeObjectURL(url)
       }
     } catch (error) {
-      setNote(error instanceof Error ? error.message : String(error))
+      setNote(describeApiError(error, t))
     } finally {
       setBusy(null)
     }
@@ -133,7 +166,7 @@ export default function RecordingsPanel() {
     return <p className="border border-dashed border-ink-border px-4 py-10 text-center font-mono text-[12px] text-ink-mute">// {t('rec.missing')}</p>
   }
   if (listQuery.isError) {
-    return <p className="border border-scp-err/40 bg-scp-err/10 px-3 py-2 font-mono text-[11px] text-scp-err">{listQuery.error instanceof Error ? listQuery.error.message : String(listQuery.error)}</p>
+    return <p className="border border-scp-err/40 bg-scp-err/10 px-3 py-2 font-mono text-[11px] text-scp-err">{describeApiError(listQuery.error, t)}</p>
   }
   if (!listQuery.data) {
     return <div className="flex items-center gap-2 font-mono text-[11px] text-ink-mute"><Loader2 size={12} className="animate-spin" /> {t('common.loading')}</div>
@@ -144,6 +177,11 @@ export default function RecordingsPanel() {
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+      {catalogMode && (
+        <p className="border border-dashed border-ink-border px-3 py-2 font-mono text-[11px] text-ink-mute lg:col-span-12">
+          // {t('rec.catalogNotice')}
+        </p>
+      )}
       <ul className="max-h-[640px] space-y-1 overflow-auto border border-ink-border bg-ink-deep p-2 lg:col-span-4">
         {listQuery.data.recordings.map((item) => {
           const mode = recordingAccess(item)
@@ -176,8 +214,9 @@ export default function RecordingsPanel() {
               {selected.durationMs != null ? ` · ${selected.durationMs} ms` : ''}
               {selected.sha256 ? ` · sha256 ${selected.sha256.slice(0, 12)}…` : ''}
             </p>
-            {access.kind === 'pending' && <p className="font-mono text-[11px] text-ink-mute">// {t('rec.pending')}</p>}
-            {access.kind === 'zip' && (
+            {catalogMode && <p className="font-mono text-[11px] text-ink-mute">// {t('rec.migratedActions')}</p>}
+            {!catalogMode && access.kind === 'pending' && <p className="font-mono text-[11px] text-ink-mute">// {t('rec.pending')}</p>}
+            {!catalogMode && access.kind === 'zip' && (
               <div className="space-y-2">
                 <p className="font-mono text-[11px] text-ink-mute">// {t('rec.noMix')}</p>
                 <button
@@ -190,7 +229,7 @@ export default function RecordingsPanel() {
                 </button>
               </div>
             )}
-            {access.kind === 'player_tracks' && (
+            {!catalogMode && access.kind === 'player_tracks' && (
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={busy !== null} onClick={() => void pull(selected, 'mix', undefined, true)} className="inline-flex items-center gap-1 border border-ink-border px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-foreground disabled:opacity-40">
@@ -215,7 +254,7 @@ export default function RecordingsPanel() {
             )}
             {previewUrl && <audio controls src={previewUrl} className="w-full" />}
             {note && <p className="font-mono text-[10px] text-scp-err">{note}</p>}
-            <p className="font-mono text-[9px] text-ink-mute">// read_chunk {RECORDING_CHUNK_BYTES} B · {t('rec.streamNote')}</p>
+            {!catalogMode && <p className="font-mono text-[9px] text-ink-mute">// read_chunk {RECORDING_CHUNK_BYTES} B · {t('rec.streamNote')}</p>}
           </div>
         )}
       </section>
